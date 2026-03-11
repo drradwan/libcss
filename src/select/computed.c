@@ -475,16 +475,21 @@ uint8_t css_computed_top(const css_computed_style *style,
 		top = CSS_TOP_AUTO;
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		uint8_t bottom = get_bottom_bits(style);
+		/* Use get_bottom() to obtain both type AND unit — get_bottom_bits()
+		 * returns only the 2-bit type field, so (bottom_bits >> 2) always
+		 * yields 0 (CSS_UNIT_PX) rather than the stored unit (e.g. EM). */
+		css_fixed bottom_length;
+		css_unit bottom_unit;
+		uint8_t bottom_type = get_bottom(style, &bottom_length, &bottom_unit);
 
-		if (top == CSS_TOP_AUTO && (bottom & 0x3) == CSS_BOTTOM_AUTO) {
+		if (top == CSS_TOP_AUTO && bottom_type == CSS_BOTTOM_AUTO) {
 			/* Both auto => 0px */
 			*length = 0;
 			*unit = CSS_UNIT_PX;
 		} else if (top == CSS_TOP_AUTO) {
 			/* Top is auto => -bottom */
-			*length = -style->i.bottom;
-			*unit = (css_unit) (bottom >> 2);
+			*length = -bottom_length;
+			*unit = bottom_unit;
 		}
 
 		top = CSS_TOP_SET;
@@ -505,16 +510,20 @@ uint8_t css_computed_right(const css_computed_style *style,
 		right = CSS_RIGHT_AUTO;
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		uint8_t left = get_left_bits(style);
+		/* Use get_left() for both type and unit — get_left_bits() only
+		 * returns the 2-bit type field; (left_bits >> 2) is always 0. */
+		css_fixed left_length;
+		css_unit left_unit;
+		uint8_t left_type = get_left(style, &left_length, &left_unit);
 
-		if (right == CSS_RIGHT_AUTO && (left & 0x3) == CSS_LEFT_AUTO) {
+		if (right == CSS_RIGHT_AUTO && left_type == CSS_LEFT_AUTO) {
 			/* Both auto => 0px */
 			*length = 0;
 			*unit = CSS_UNIT_PX;
 		} else if (right == CSS_RIGHT_AUTO) {
 			/* Right is auto => -left */
-			*length = -style->i.left;
-			*unit = (css_unit) (left >> 2);
+			*length = -left_length;
+			*unit = left_unit;
 		} else {
 			/** \todo Consider containing block's direction
 			 * if overconstrained */
@@ -538,17 +547,21 @@ uint8_t css_computed_bottom(const css_computed_style *style,
 		bottom = CSS_BOTTOM_AUTO;
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		uint8_t top = get_top_bits(style);
+		/* Use get_top() for both type and unit — get_top_bits() only
+		 * returns the 2-bit type field; (top_bits >> 2) is always 0. */
+		css_fixed top_length;
+		css_unit top_unit;
+		uint8_t top_type = get_top(style, &top_length, &top_unit);
 
-		if (bottom == CSS_BOTTOM_AUTO && (top & 0x3) == CSS_TOP_AUTO) {
+		if (bottom == CSS_BOTTOM_AUTO && top_type == CSS_TOP_AUTO) {
 			/* Both auto => 0px */
 			*length = 0;
 			*unit = CSS_UNIT_PX;
 		} else if (bottom == CSS_BOTTOM_AUTO ||
-				(top & 0x3) != CSS_TOP_AUTO) {
+				top_type != CSS_TOP_AUTO) {
 			/* Bottom is auto or top is not auto => -top */
-			*length = -style->i.top;
-			*unit = (css_unit) (top >> 2);
+			*length = -top_length;
+			*unit = top_unit;
 		}
 
 		bottom = CSS_BOTTOM_SET;
@@ -569,16 +582,20 @@ uint8_t css_computed_left(const css_computed_style *style,
 		left = CSS_LEFT_AUTO;
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		uint8_t right = get_right_bits(style);
+		/* Use get_right() for both type and unit — get_right_bits() only
+		 * returns the 2-bit type field; (right_bits >> 2) is always 0. */
+		css_fixed right_length;
+		css_unit right_unit;
+		uint8_t right_type = get_right(style, &right_length, &right_unit);
 
-		if (left == CSS_LEFT_AUTO && (right & 0x3) == CSS_RIGHT_AUTO) {
+		if (left == CSS_LEFT_AUTO && right_type == CSS_RIGHT_AUTO) {
 			/* Both auto => 0px */
 			*length = 0;
 			*unit = CSS_UNIT_PX;
 		} else if (left == CSS_LEFT_AUTO) {
 			/* Left is auto => -right */
-			*length = -style->i.right;
-			*unit = (css_unit) (right >> 2);
+			*length = -right_length;
+			*unit = right_unit;
 		} else {
 			/** \todo Consider containing block's direction
 			 * if overconstrained */
