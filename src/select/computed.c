@@ -799,6 +799,11 @@ uint8_t css_computed_float(const css_computed_style *style)
 	return value;
 }
 
+uint8_t css_computed_object_fit(const css_computed_style *style)
+{
+	return get_object_fit(style);
+}
+
 uint8_t css_computed_font_style(const css_computed_style *style)
 {
 	return get_font_style(style);
@@ -932,6 +937,13 @@ uint8_t css_computed_background_position(const css_computed_style *style,
 	return get_background_position(style, hlength, hunit, vlength, vunit);
 }
 
+uint8_t css_computed_background_size(const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit)
+{
+	return get_background_size(style, hlength, hunit, vlength, vunit);
+}
+
 uint8_t css_computed_break_after(const css_computed_style *style)
 {
 	return get_break_after(style);
@@ -962,6 +974,12 @@ uint8_t css_computed_column_gap(const css_computed_style *style,
 		css_fixed *length, css_unit *unit)
 {
 	return get_column_gap(style, length, unit);
+}
+
+uint8_t css_computed_row_gap(const css_computed_style *style,
+		css_fixed *length, css_unit *unit)
+{
+	return get_row_gap(style, length, unit);
 }
 
 uint8_t css_computed_column_rule_color(const css_computed_style *style,
@@ -1206,6 +1224,12 @@ uint8_t css_computed_order(const css_computed_style *style,
 		int32_t *order)
 {
 	return get_order(style, order);
+}
+
+uint8_t css_computed_aspect_ratio(const css_computed_style *style,
+		css_fixed *ratio_w, css_fixed *ratio_h)
+{
+	return get_aspect_ratio(style, ratio_w, ratio_h);
 }
 
 /******************************************************************************

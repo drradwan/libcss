@@ -140,6 +140,10 @@ enum css_properties_e {
 	CSS_PROP_ORDER				= 0x07b,
 	CSS_PROP_FILL_OPACITY			= 0x07c,
 	CSS_PROP_STROKE_OPACITY			= 0x07d,
+	CSS_PROP_BACKGROUND_SIZE		= 0x07e,
+	CSS_PROP_OBJECT_FIT			= 0x07f,
+	CSS_PROP_ROW_GAP			= 0x080,
+	CSS_PROP_ASPECT_RATIO			= 0x081,
 
 	CSS_N_PROPERTIES
 };
@@ -174,6 +178,12 @@ enum css_align_self_e {
 	CSS_ALIGN_SELF_AUTO			= 0x6
 };
 
+enum css_aspect_ratio_e {
+	CSS_ASPECT_RATIO_INHERIT		= 0x0,
+	CSS_ASPECT_RATIO_AUTO			= 0x1,
+	CSS_ASPECT_RATIO_RATIO			= 0x2,
+};
+
 enum css_background_attachment_e {
 	CSS_BACKGROUND_ATTACHMENT_INHERIT	= 0x0,
 	CSS_BACKGROUND_ATTACHMENT_FIXED		= 0x1,
@@ -204,6 +214,14 @@ enum css_background_repeat_e {
 	CSS_BACKGROUND_REPEAT_REPEAT_Y		= 0x2,
 	CSS_BACKGROUND_REPEAT_REPEAT		= 0x3,
 	CSS_BACKGROUND_REPEAT_NO_REPEAT		= 0x4
+};
+
+enum css_background_size_e {
+	CSS_BACKGROUND_SIZE_INHERIT		= 0x0,
+	CSS_BACKGROUND_SIZE_SET			= 0x1,
+	CSS_BACKGROUND_SIZE_COVER		= 0x2,
+	CSS_BACKGROUND_SIZE_CONTAIN		= 0x3,
+	CSS_BACKGROUND_SIZE_AUTO		= 0x4
 };
 
 enum css_border_collapse_e {
@@ -690,6 +708,15 @@ enum css_opacity_e {
 	CSS_OPACITY_SET				= 0x1
 };
 
+enum css_object_fit_e {
+	CSS_OBJECT_FIT_INHERIT			= 0x0,
+	CSS_OBJECT_FIT_FILL			= 0x1,
+	CSS_OBJECT_FIT_CONTAIN			= 0x2,
+	CSS_OBJECT_FIT_COVER			= 0x3,
+	CSS_OBJECT_FIT_NONE			= 0x4,
+	CSS_OBJECT_FIT_SCALE_DOWN		= 0x5
+};
+
 enum css_order_e {
 	CSS_ORDER_INHERIT			= 0x0,
 	CSS_ORDER_SET				= 0x1
@@ -785,6 +812,12 @@ enum css_right_e {
 	CSS_RIGHT_INHERIT			= 0x0,
 	CSS_RIGHT_SET				= 0x1,
 	CSS_RIGHT_AUTO				= 0x2
+};
+
+enum css_row_gap_e {
+	CSS_ROW_GAP_INHERIT			= 0x0,
+	CSS_ROW_GAP_SET				= 0x1,
+	CSS_ROW_GAP_NORMAL			= 0x2
 };
 
 enum css_stroke_opacity_e {

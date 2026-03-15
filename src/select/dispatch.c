@@ -522,5 +522,21 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	{
 		PROPERTY_FUNCS(stroke_opacity),
 		1,
+	},
+	[CSS_PROP_BACKGROUND_SIZE] = {
+		PROPERTY_FUNCS(background_size),
+		0,
+	},
+	[CSS_PROP_OBJECT_FIT] = {
+		PROPERTY_FUNCS(object_fit),
+		0,
+	},
+	[CSS_PROP_ROW_GAP] = {
+		PROPERTY_FUNCS(row_gap),
+		0,
+	},
+	[CSS_PROP_ASPECT_RATIO] = {
+		PROPERTY_FUNCS(aspect_ratio),
+		0,
 	}
 };

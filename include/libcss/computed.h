@@ -310,6 +310,9 @@ uint8_t css_computed_empty_cells(
 uint8_t css_computed_float(
 		const css_computed_style *style);
 
+uint8_t css_computed_object_fit(
+		const css_computed_style *style);
+
 uint8_t css_computed_writing_mode(
 		const css_computed_style *style);
 
@@ -382,6 +385,11 @@ uint8_t css_computed_background_position(
 		css_fixed *hlength, css_unit *hunit,
 		css_fixed *vlength, css_unit *vunit);
 
+uint8_t css_computed_background_size(
+		const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit);
+
 uint8_t css_computed_break_after(
 		const css_computed_style *style);
 
@@ -399,6 +407,10 @@ uint8_t css_computed_column_fill(
 		const css_computed_style *style);
 
 uint8_t css_computed_column_gap(
+		const css_computed_style *style,
+		css_fixed *length, css_unit *unit);
+
+uint8_t css_computed_row_gap(
 		const css_computed_style *style,
 		css_fixed *length, css_unit *unit);
 
@@ -523,6 +535,10 @@ uint8_t css_computed_justify_content(
 uint8_t css_computed_order(
 		const css_computed_style *style,
 		int32_t *order);
+
+uint8_t css_computed_aspect_ratio(
+		const css_computed_style *style,
+		css_fixed *ratio_w, css_fixed *ratio_h);
 
 #ifdef __cplusplus
 }

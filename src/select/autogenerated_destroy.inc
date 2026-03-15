@@ -9,11 +9,13 @@
 /* set_align_content(style, 0, 0, CSS_UNIT_PX); */
 /* set_align_items(style, 0, 0, CSS_UNIT_PX); */
 /* set_align_self(style, 0, 0, CSS_UNIT_PX); */
+/* set_aspect_ratio(style, 0, 0, CSS_UNIT_PX); */
 /* set_background_attachment(style, 0, 0, CSS_UNIT_PX); */
 /* set_background_color(style, 0, 0, CSS_UNIT_PX); */
 /* set_background_image(style, 0, 0, CSS_UNIT_PX); */
 /* set_background_position(style, 0, 0, CSS_UNIT_PX); */
 /* set_background_repeat(style, 0, 0, CSS_UNIT_PX); */
+/* set_background_size(style, 0, 0, CSS_UNIT_PX); */
 /* set_border_bottom_color(style, 0, 0, CSS_UNIT_PX); */
 /* set_border_bottom_style(style, 0, 0, CSS_UNIT_PX); */
 /* set_border_bottom_width(style, 0, 0, CSS_UNIT_PX); */
@@ -80,6 +82,7 @@
 /* set_max_width(style, 0, 0, CSS_UNIT_PX); */
 /* set_min_height(style, 0, 0, CSS_UNIT_PX); */
 /* set_min_width(style, 0, 0, CSS_UNIT_PX); */
+/* set_object_fit(style, 0, 0, CSS_UNIT_PX); */
 /* set_opacity(style, 0, 0, CSS_UNIT_PX); */
 /* set_order(style, 0, 0, CSS_UNIT_PX); */
 /* set_orphans(style, 0, 0, CSS_UNIT_PX); */
@@ -98,6 +101,7 @@
 /* set_position(style, 0, 0, CSS_UNIT_PX); */
 /* set_quotes(style, 0, 0, CSS_UNIT_PX); */
 /* set_right(style, 0, 0, CSS_UNIT_PX); */
+/* set_row_gap(style, 0, 0, CSS_UNIT_PX); */
 /* set_stroke_opacity(style, 0, 0, CSS_UNIT_PX); */
 /* set_table_layout(style, 0, 0, CSS_UNIT_PX); */
 /* set_text_align(style, 0, 0, CSS_UNIT_PX); */

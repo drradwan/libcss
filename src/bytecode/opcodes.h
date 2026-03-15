@@ -39,6 +39,11 @@ enum op_align_self {
 	ALIGN_SELF_AUTO			= 0x0005
 };
 
+enum op_aspect_ratio {
+	ASPECT_RATIO_AUTO		= 0x0000,
+	ASPECT_RATIO_SET		= 0x0080
+};
+
 enum op_azimuth {
 	AZIMUTH_ANGLE			= 0x0080,
 
@@ -90,6 +95,13 @@ enum op_background_repeat {
 	BACKGROUND_REPEAT_REPEAT_X	= 0x0001,
 	BACKGROUND_REPEAT_REPEAT_Y	= 0x0002,
 	BACKGROUND_REPEAT_REPEAT	= 0x0003
+};
+
+enum op_background_size {
+	BACKGROUND_SIZE_AUTO		= 0x0000,
+	BACKGROUND_SIZE_SET		= 0x0080,
+	BACKGROUND_SIZE_COVER		= 0x0001,
+	BACKGROUND_SIZE_CONTAIN		= 0x0002
 };
 
 enum op_border_collapse {
@@ -584,6 +596,14 @@ enum op_min_width {
 	MIN_WIDTH_AUTO			= 0x0000
 };
 
+enum op_object_fit {
+	OBJECT_FIT_FILL			= 0x0000,
+	OBJECT_FIT_CONTAIN		= 0x0001,
+	OBJECT_FIT_COVER		= 0x0002,
+	OBJECT_FIT_NONE			= 0x0003,
+	OBJECT_FIT_SCALE_DOWN		= 0x0004
+};
+
 enum op_opacity {
 	OPACITY_SET			= 0x0080
 };
@@ -884,6 +904,12 @@ enum op_writing_mode {
 	WRITING_MODE_HORIZONTAL_TB	= 0x0000,
 	WRITING_MODE_VERTICAL_RL	= 0x0001,
 	WRITING_MODE_VERTICAL_LR	= 0x0002
+};
+
+enum op_row_gap {
+	ROW_GAP_NORMAL			= 0x0000,
+	ROW_GAP_CALC			= VALUE_IS_CALC,
+	ROW_GAP_SET			= 0x0080
 };
 
 enum op_z_index {

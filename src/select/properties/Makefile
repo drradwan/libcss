@@ -3,12 +3,14 @@ DIR_SOURCES := helpers.c \
 align_content.c \
 align_items.c \
 align_self.c \
+aspect_ratio.c \
 azimuth.c \
 background_attachment.c \
 background_color.c \
 background_image.c \
 background_position.c \
 background_repeat.c \
+background_size.c \
 border_bottom_color.c \
 border_bottom_style.c \
 border_bottom_width.c \
@@ -78,6 +80,7 @@ max_height.c \
 max_width.c \
 min_height.c \
 min_width.c \
+object_fit.c \
 opacity.c \
 order.c \
 orphans.c \
@@ -102,6 +105,7 @@ position.c \
 quotes.c \
 richness.c \
 right.c \
+row_gap.c \
 speech_rate.c \
 speak.c \
 speak_header.c \
