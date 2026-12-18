@@ -4857,3 +4857,119 @@ p:before { content: open-quote url('http://picodrive.acornarcade.com/') " : " at
 #expected
 | 1 *
 #reset
+
+##
+## 82 - text-shadow
+##
+
+#data
+* { text-shadow: none; }
+#errors
+#expected
+| 1 *
+|   0x00000082
+#reset
+
+#data
+* { text-shadow: rgba(192, 192, 192, 1.0) 3px 3px; }
+#errors
+#expected
+| 1 *
+|   0x03000082 0xffc0c0c0 0x00000c00 0x00000100 0x00000c00 0x00000100 0x00000000
+#reset
+
+#data
+* { text-shadow: 3px 3px red; }
+#errors
+#expected
+| 1 *
+|   0x03000082 0xffff0000 0x00000c00 0x00000100 0x00000c00 0x00000100 0x00000000
+#reset
+
+#data
+* { text-shadow: 1em 2px 3px; }
+#errors
+#expected
+| 1 *
+|   0x02800082 0x00000400 0x00000102 0x00000800 0x00000100 0x00000c00 0x00000100 0x00000000
+#reset
+
+#data
+* { text-shadow: red 1px 1px, blue 2px 2px 3px !important; }
+#errors
+#expected
+| 1 *
+|   0x03000482 0xffff0000 0x00000400 0x00000100 0x00000400 0x00000100 0x000000e0 0xff0000ff 0x00000800 0x00000100 0x00000800 0x00000100 0x00000c00 0x00000100 0x00000000
+#reset
+
+#data
+* { text-shadow: inherit; }
+#errors
+#expected
+| 1 *
+|   0x00000882
+#reset
+
+#data
+* { text-shadow: currentColor 1px 1px; }
+#errors
+#expected
+| 1 *
+|   0x02000082 0x00000400 0x00000100 0x00000400 0x00000100 0x00000000
+#reset
+
+#data
+* { text-shadow: 1px; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: red; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: 1px 1px -3px; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: 10% 10%; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: 1px 1px,; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: none, 1px 1px; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: 1px 1px 1px 1px; }
+#errors
+#expected
+| 1 *
+#reset
+
+#data
+* { text-shadow: 1px 1px red blue; }
+#errors
+#expected
+| 1 *
+#reset

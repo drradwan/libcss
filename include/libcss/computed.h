@@ -377,6 +377,32 @@ uint8_t css_computed_text_indent(
 		const css_computed_style *style,
 		css_fixed *length, css_unit *unit);
 
+/**
+ * Get the first shadow of a computed text-shadow.
+ *
+ * Only the first shadow of a list is kept; the rest are discarded.
+ * A shadow with no colour has type CSS_TEXT_SHADOW_CURRENT_COLOR until
+ * the style is composed, after which the colour is that of the
+ * computed 'color' property and the type is CSS_TEXT_SHADOW_SET.
+ *
+ * \param style   The computed style
+ * \param color   Returns the shadow colour (AARRGGBB)
+ * \param hlength Returns the horizontal offset
+ * \param hunit   Returns the horizontal offset unit
+ * \param vlength Returns the vertical offset
+ * \param vunit   Returns the vertical offset unit
+ * \param blur    Returns the blur radius
+ * \param bunit   Returns the blur radius unit
+ * \return CSS_TEXT_SHADOW_NONE, CSS_TEXT_SHADOW_SET,
+ *         CSS_TEXT_SHADOW_CURRENT_COLOR or CSS_TEXT_SHADOW_INHERIT
+ */
+uint8_t css_computed_text_shadow(
+		const css_computed_style *style,
+		css_color *color,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit,
+		css_fixed *blur, css_unit *bunit);
+
 uint8_t css_computed_white_space(
 		const css_computed_style *style);
 

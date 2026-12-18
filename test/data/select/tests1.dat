@@ -99,6 +99,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -212,6 +213,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -328,6 +330,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -448,6 +451,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -569,6 +573,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -690,6 +695,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -811,6 +817,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -922,6 +929,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1034,6 +1042,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1146,6 +1155,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1257,6 +1267,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1373,6 +1384,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1489,6 +1501,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1606,6 +1619,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1726,6 +1740,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1845,6 +1860,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -1970,6 +1986,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2095,6 +2112,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2220,6 +2238,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2349,6 +2368,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2477,6 +2497,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2603,6 +2624,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2728,6 +2750,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2853,6 +2876,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -2978,6 +3002,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3103,6 +3128,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3228,6 +3254,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3353,6 +3380,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3478,6 +3506,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3603,6 +3632,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3728,6 +3758,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3853,6 +3884,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -3978,6 +4010,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4103,6 +4136,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4228,6 +4262,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4353,6 +4388,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4478,6 +4514,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4603,6 +4640,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4728,6 +4766,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4853,6 +4892,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -4978,6 +5018,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5103,6 +5144,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5221,6 +5263,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5339,6 +5382,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5457,6 +5501,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5572,6 +5617,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5688,6 +5734,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5804,6 +5851,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -5920,6 +5968,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6032,6 +6081,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6145,6 +6195,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6257,6 +6308,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6369,6 +6421,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6481,6 +6534,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6593,6 +6647,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6705,6 +6760,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6819,6 +6875,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -6931,6 +6988,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7043,6 +7101,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7156,6 +7215,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7268,6 +7328,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7380,6 +7441,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7492,6 +7554,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7604,6 +7667,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7716,6 +7780,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7828,6 +7893,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -7940,6 +8006,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8051,6 +8118,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8162,6 +8230,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8273,6 +8342,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8386,6 +8456,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8499,6 +8570,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8610,6 +8682,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8723,6 +8796,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8836,6 +8910,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -8949,6 +9024,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9060,6 +9136,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9171,6 +9248,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9282,6 +9360,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9393,6 +9472,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9504,6 +9584,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9615,6 +9696,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9726,6 +9808,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9837,6 +9920,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -9950,6 +10034,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10063,6 +10148,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10174,6 +10260,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10285,6 +10372,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10396,6 +10484,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10507,6 +10596,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10618,6 +10708,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10729,6 +10820,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10840,6 +10932,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -10953,6 +11046,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11066,6 +11160,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11177,6 +11272,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11288,6 +11384,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11399,6 +11496,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11512,6 +11610,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11623,6 +11722,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11736,6 +11836,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11847,6 +11948,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -11958,6 +12060,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12069,6 +12172,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12180,6 +12284,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12291,6 +12396,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12402,6 +12508,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12513,6 +12620,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12624,6 +12732,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12735,6 +12844,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12846,6 +12956,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -12957,6 +13068,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13068,6 +13180,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13179,6 +13292,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13290,6 +13404,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13401,6 +13516,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13512,6 +13628,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13623,6 +13740,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13734,6 +13852,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13845,6 +13964,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -13956,6 +14076,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14067,6 +14188,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14178,6 +14300,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14289,6 +14412,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14419,6 +14543,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14530,6 +14655,7 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal
@@ -14641,6 +14767,347 @@ table-layout: auto
 text-align: default
 text-decoration: none
 text-indent: 0px
+text-shadow: none
+text-transform: none
+top: auto
+unicode-bidi: normal
+vertical-align: baseline
+visibility: visible
+white-space: normal
+width: auto
+word-spacing: normal
+writing-mode: horizontal-tb
+z-index: auto
+#reset
+
+#tree screen
+| div
+|  p*
+#author
+div { text-shadow: #c0c0c0 3px 3px; }
+p { text-shadow: 1em 1em 2px red; text-shadow: red 0.5em 0.5em, blue 1px 1px; }
+#errors
+#expected
+align-content: stretch
+align-items: stretch
+align-self: auto
+background-attachment: scroll
+background-color: #00000000
+background-image: none
+background-position: 0% 0%
+background-repeat: repeat
+border-collapse: separate
+border-spacing: 0px 0px
+border-top-color: #ff000000
+border-right-color: #ff000000
+border-bottom-color: #ff000000
+border-left-color: #ff000000
+border-top-style: none
+border-right-style: none
+border-bottom-style: none
+border-left-style: none
+border-top-width: 2px
+border-right-width: 2px
+border-bottom-width: 2px
+border-left-width: 2px
+bottom: auto
+box-sizing: content-box
+break-after: auto
+break-before: auto
+break-inside: auto
+caption-side: top
+clear: none
+clip: auto
+color: #ff000000
+column-count: auto
+column-fill: balance
+column-gap: normal
+column-rule-color: #ff000000
+column-rule-style: none
+column-rule-width: 2px
+column-span: none
+column-width: auto
+content: normal
+counter-increment: none
+counter-reset: none
+cursor: auto
+direction: ltr
+display: inline
+empty-cells: show
+fill-opacity: 1.000
+flex-basis: auto
+flex-direction: row
+flex-grow: 0.000
+flex-shrink: 1.000
+flex-wrap: nowrap
+float: none
+font-family: sans-serif
+font-size: 16px
+font-style: normal
+font-variant: normal
+font-weight: normal
+height: auto
+justify-content: flex-start
+left: auto
+letter-spacing: normal
+line-height: normal
+list-style-image: none
+list-style-position: outside
+list-style-type: disc
+margin-top: 0px
+margin-right: 0px
+margin-bottom: 0px
+margin-left: 0px
+max-height: none
+max-width: none
+min-height: 0px
+min-width: 0px
+opacity: 1.000
+order: 0
+outline-color: invert
+outline-style: none
+outline-width: 2px
+overflow-x: visible
+overflow-y: visible
+padding-top: 0px
+padding-right: 0px
+padding-bottom: 0px
+padding-left: 0px
+position: static
+quotes: none
+right: auto
+stroke-opacity: 1.000
+table-layout: auto
+text-align: default
+text-decoration: none
+text-indent: 0px
+text-shadow: #ffff0000 0.500em 0.500em 0px
+text-transform: none
+top: auto
+unicode-bidi: normal
+vertical-align: baseline
+visibility: visible
+white-space: normal
+width: auto
+word-spacing: normal
+writing-mode: horizontal-tb
+z-index: auto
+#reset
+
+#tree screen
+| div
+|  p*
+#author
+p { color: #00ff00; text-shadow: 1px 1px; }
+div { text-shadow: inherit; text-shadow: initial; }
+#errors
+#expected
+align-content: stretch
+align-items: stretch
+align-self: auto
+background-attachment: scroll
+background-color: #00000000
+background-image: none
+background-position: 0% 0%
+background-repeat: repeat
+border-collapse: separate
+border-spacing: 0px 0px
+border-top-color: #ff00ff00
+border-right-color: #ff00ff00
+border-bottom-color: #ff00ff00
+border-left-color: #ff00ff00
+border-top-style: none
+border-right-style: none
+border-bottom-style: none
+border-left-style: none
+border-top-width: 2px
+border-right-width: 2px
+border-bottom-width: 2px
+border-left-width: 2px
+bottom: auto
+box-sizing: content-box
+break-after: auto
+break-before: auto
+break-inside: auto
+caption-side: top
+clear: none
+clip: auto
+color: #ff00ff00
+column-count: auto
+column-fill: balance
+column-gap: normal
+column-rule-color: #ff00ff00
+column-rule-style: none
+column-rule-width: 2px
+column-span: none
+column-width: auto
+content: normal
+counter-increment: none
+counter-reset: none
+cursor: auto
+direction: ltr
+display: inline
+empty-cells: show
+fill-opacity: 1.000
+flex-basis: auto
+flex-direction: row
+flex-grow: 0.000
+flex-shrink: 1.000
+flex-wrap: nowrap
+float: none
+font-family: sans-serif
+font-size: 16px
+font-style: normal
+font-variant: normal
+font-weight: normal
+height: auto
+justify-content: flex-start
+left: auto
+letter-spacing: normal
+line-height: normal
+list-style-image: none
+list-style-position: outside
+list-style-type: disc
+margin-top: 0px
+margin-right: 0px
+margin-bottom: 0px
+margin-left: 0px
+max-height: none
+max-width: none
+min-height: 0px
+min-width: 0px
+opacity: 1.000
+order: 0
+outline-color: invert
+outline-style: none
+outline-width: 2px
+overflow-x: visible
+overflow-y: visible
+padding-top: 0px
+padding-right: 0px
+padding-bottom: 0px
+padding-left: 0px
+position: static
+quotes: none
+right: auto
+stroke-opacity: 1.000
+table-layout: auto
+text-align: default
+text-decoration: none
+text-indent: 0px
+text-shadow: #ff00ff00 1px 1px 0px
+text-transform: none
+top: auto
+unicode-bidi: normal
+vertical-align: baseline
+visibility: visible
+white-space: normal
+width: auto
+word-spacing: normal
+writing-mode: horizontal-tb
+z-index: auto
+#reset
+
+#tree screen
+| div*
+#author
+div { text-shadow: 1px 1px; text-shadow: none; }
+#errors
+#expected
+align-content: stretch
+align-items: stretch
+align-self: auto
+background-attachment: scroll
+background-color: #00000000
+background-image: none
+background-position: 0% 0%
+background-repeat: repeat
+border-collapse: separate
+border-spacing: 0px 0px
+border-top-color: #ff000000
+border-right-color: #ff000000
+border-bottom-color: #ff000000
+border-left-color: #ff000000
+border-top-style: none
+border-right-style: none
+border-bottom-style: none
+border-left-style: none
+border-top-width: 2px
+border-right-width: 2px
+border-bottom-width: 2px
+border-left-width: 2px
+bottom: auto
+box-sizing: content-box
+break-after: auto
+break-before: auto
+break-inside: auto
+caption-side: top
+clear: none
+clip: auto
+color: #ff000000
+column-count: auto
+column-fill: balance
+column-gap: normal
+column-rule-color: #ff000000
+column-rule-style: none
+column-rule-width: 2px
+column-span: none
+column-width: auto
+content: normal
+counter-increment: none
+counter-reset: none
+cursor: auto
+direction: ltr
+display: inline
+empty-cells: show
+fill-opacity: 1.000
+flex-basis: auto
+flex-direction: row
+flex-grow: 0.000
+flex-shrink: 1.000
+flex-wrap: nowrap
+float: none
+font-family: sans-serif
+font-size: 16px
+font-style: normal
+font-variant: normal
+font-weight: normal
+height: auto
+justify-content: flex-start
+left: auto
+letter-spacing: normal
+line-height: normal
+list-style-image: none
+list-style-position: outside
+list-style-type: disc
+margin-top: 0px
+margin-right: 0px
+margin-bottom: 0px
+margin-left: 0px
+max-height: none
+max-width: none
+min-height: 0px
+min-width: 0px
+opacity: 1.000
+order: 0
+outline-color: invert
+outline-style: none
+outline-width: 2px
+overflow-x: visible
+overflow-y: visible
+padding-top: 0px
+padding-right: 0px
+padding-bottom: 0px
+padding-left: 0px
+position: static
+quotes: none
+right: auto
+stroke-opacity: 1.000
+table-layout: auto
+text-align: default
+text-decoration: none
+text-indent: 0px
+text-shadow: none
 text-transform: none
 top: auto
 unicode-bidi: normal

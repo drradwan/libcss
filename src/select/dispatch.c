@@ -538,5 +538,9 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_ASPECT_RATIO] = {
 		PROPERTY_FUNCS(aspect_ratio),
 		0,
+	},
+	[CSS_PROP_TEXT_SHADOW] = {
+		PROPERTY_FUNCS(text_shadow),
+		1,
 	}
 };

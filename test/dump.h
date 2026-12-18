@@ -493,6 +493,11 @@ static const char *opcode_names[] = {
 	"order",
 	"fill-opacity",
 	"stroke-opacity",
+	"background-size",
+	"object-fit",
+	"row-gap",
+	"aspect-ratio",
+	"text-shadow",
 };
 
 static void dump_css_fixed(css_fixed f, char **ptr)
@@ -2363,6 +2368,59 @@ void dump_bytecode(css_style *style, char **ptr, uint32_t depth)
 					dump_unit(val, unit, ptr);
 				}
 					break;
+				}
+				break;
+			case CSS_PROP_TEXT_SHADOW:
+				if (value == TEXT_SHADOW_NONE) {
+					*ptr += sprintf(*ptr, "none");
+					break;
+				}
+
+				while (value & TEXT_SHADOW_SET) {
+					uint32_t unit;
+					css_fixed val;
+
+					if (value & TEXT_SHADOW_COLOUR) {
+						uint32_t colour =
+							*((uint32_t *) bytecode);
+						ADVANCE(sizeof(colour));
+						*ptr += sprintf(*ptr, "#%08x ",
+								colour);
+					} else {
+						*ptr += sprintf(*ptr,
+								"currentColor ");
+					}
+
+					val = *((css_fixed *) bytecode);
+					ADVANCE(sizeof(val));
+					unit = *((uint32_t *) bytecode);
+					ADVANCE(sizeof(unit));
+					dump_unit(val, unit, ptr);
+
+					*ptr += sprintf(*ptr, " ");
+
+					val = *((css_fixed *) bytecode);
+					ADVANCE(sizeof(val));
+					unit = *((uint32_t *) bytecode);
+					ADVANCE(sizeof(unit));
+					dump_unit(val, unit, ptr);
+
+					if (value & TEXT_SHADOW_BLUR) {
+						*ptr += sprintf(*ptr, " ");
+
+						val = *((css_fixed *) bytecode);
+						ADVANCE(sizeof(val));
+						unit = *((uint32_t *) bytecode);
+						ADVANCE(sizeof(unit));
+						dump_unit(val, unit, ptr);
+					}
+
+					value = *((uint32_t *) bytecode);
+					ADVANCE(sizeof(value));
+
+					if (value & TEXT_SHADOW_SET) {
+						*ptr += sprintf(*ptr, ", ");
+					}
 				}
 				break;
 			case CSS_PROP_ORPHANS:

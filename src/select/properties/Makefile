@@ -117,6 +117,7 @@ table_layout.c \
 text_align.c \
 text_decoration.c \
 text_indent.c \
+text_shadow.c \
 text_transform.c \
 top.c \
 unicode_bidi.c \

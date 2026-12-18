@@ -35,6 +35,8 @@ static css_error compute_absolute_sides(css_computed_style *style,
 		const css_hint_length *ex_size);
 static css_error compute_absolute_clip(css_computed_style *style,
 		const css_hint_length *ex_size);
+static css_error compute_absolute_text_shadow(css_computed_style *style,
+		const css_hint_length *ex_size);
 static css_error compute_absolute_line_height(css_computed_style *style,
 		const css_hint_length *ex_size);
 static css_error compute_absolute_margins(css_computed_style *style,
@@ -925,6 +927,15 @@ uint8_t css_computed_text_indent(const css_computed_style *style,
 	return get_text_indent(style, length, unit);
 }
 
+uint8_t css_computed_text_shadow(const css_computed_style *style,
+		css_color *color, css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit,
+		css_fixed *blur, css_unit *bunit)
+{
+	return get_text_shadow(style, color, hlength, hunit, vlength, vunit,
+			blur, bunit);
+}
+
 uint8_t css_computed_white_space(const css_computed_style *style)
 {
 	return get_white_space(style);
@@ -1466,6 +1477,11 @@ css_error css__compute_absolute_values(const css_computed_style *parent,
 	if (error != CSS_OK)
 		return error;
 
+	/* Fix up text-shadow */
+	error = compute_absolute_text_shadow(style, &ex_size.data.length);
+	if (error != CSS_OK)
+		return error;
+
 	return CSS_OK;
 }
 
@@ -1680,6 +1696,52 @@ css_error compute_absolute_clip(css_computed_style *style,
 	}
 
 	return CSS_OK;
+}
+
+/**
+ * Compute absolute text-shadow, replacing a shadow colour of currentColor
+ * with the computed value of color, and ex units with ems.
+ *
+ * \param style    The style to process
+ * \param ex_size  Ex size, in ems
+ * \return CSS_OK on success
+ */
+css_error compute_absolute_text_shadow(css_computed_style *style,
+		const css_hint_length *ex_size)
+{
+	css_color color = 0;
+	css_fixed hlength = 0, vlength = 0, blur = 0;
+	css_unit hunit = CSS_UNIT_PX, vunit = CSS_UNIT_PX;
+	css_unit bunit = CSS_UNIT_PX;
+	uint8_t type;
+
+	type = get_text_shadow(style, &color, &hlength, &hunit,
+			&vlength, &vunit, &blur, &bunit);
+
+	if (type == CSS_TEXT_SHADOW_CURRENT_COLOR) {
+		css_computed_color(style, &color);
+		type = CSS_TEXT_SHADOW_SET;
+	} else if (type != CSS_TEXT_SHADOW_SET) {
+		return CSS_OK;
+	}
+
+	if (hunit == CSS_UNIT_EX) {
+		hlength = FMUL(hlength, ex_size->value);
+		hunit = ex_size->unit;
+	}
+
+	if (vunit == CSS_UNIT_EX) {
+		vlength = FMUL(vlength, ex_size->value);
+		vunit = ex_size->unit;
+	}
+
+	if (bunit == CSS_UNIT_EX) {
+		blur = FMUL(blur, ex_size->value);
+		bunit = ex_size->unit;
+	}
+
+	return set_text_shadow(style, type, color,
+			hlength, hunit, vlength, vunit, blur, bunit);
 }
 
 /**

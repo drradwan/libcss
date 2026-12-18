@@ -106,6 +106,32 @@ static inline uint8_t get_line_height(
 	return (bits & 0x3);
 }'''
 
+overrides['get']['text_shadow'] = '''\
+static inline uint8_t get_text_shadow(
+		const css_computed_style *style,
+		css_color *color_a, css_fixed *length_b, css_unit *unit_b,
+		css_fixed *length_c, css_unit *unit_c,
+		css_fixed *length_d, css_unit *unit_d)
+{
+	uint32_t bits = style->i.bits[TEXT_SHADOW_INDEX];
+	bits &= TEXT_SHADOW_MASK;
+	bits >>= TEXT_SHADOW_SHIFT;
+
+	/* 17bits: bbbbbcccccdddddtt : unit_b | unit_c | unit_d | type */
+	if ((bits & 0x3) == CSS_TEXT_SHADOW_SET ||
+			(bits & 0x3) == CSS_TEXT_SHADOW_CURRENT_COLOR) {
+		*color_a = style->i.text_shadow_a;
+		*length_b = style->i.text_shadow_b;
+		*unit_b = bits >> 12;
+		*length_c = style->i.text_shadow_c;
+		*unit_c = (bits & 0xf80) >> 7;
+		*length_d = style->i.text_shadow_d;
+		*unit_d = (bits & 0x7c) >> 2;
+	}
+
+	return (bits & 0x3);
+}'''
+
 overrides['set']['content'] = '''\
 static inline css_error set_content(
 		css_computed_style *style, uint8_t type,

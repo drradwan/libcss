@@ -176,8 +176,8 @@ static void dump_computed_style(const css_computed_style *style, char *buf,
 	uint8_t val;
 	css_color color = 0;
 	lwc_string *url = NULL;
-	css_fixed len1 = 0, len2 = 0;
-	css_unit unit1 = CSS_UNIT_PX, unit2 = CSS_UNIT_PX;
+	css_fixed len1 = 0, len2 = 0, len3 = 0;
+	css_unit unit1 = CSS_UNIT_PX, unit2 = CSS_UNIT_PX, unit3 = CSS_UNIT_PX;
 	css_computed_clip_rect rect = { 0, 0, 0, 0, CSS_UNIT_PX, CSS_UNIT_PX,
 					CSS_UNIT_PX, CSS_UNIT_PX, true, true,
 					true, true };
@@ -2961,6 +2961,63 @@ static void dump_computed_style(const css_computed_style *style, char *buf,
 		*len -= wrote;
 
 		wrote = dump_css_unit(len1, unit1, ptr, *len);
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = snprintf(ptr, *len, "\n");
+		break;
+	default:
+		wrote = 0;
+		break;
+	}
+	ptr += wrote;
+	*len -= wrote;
+
+	/* text-shadow */
+	val = css_computed_text_shadow(style, &color, &len1, &unit1,
+			&len2, &unit2, &len3, &unit3);
+	switch (val) {
+	case CSS_TEXT_SHADOW_INHERIT:
+		wrote = snprintf(ptr, *len, "text-shadow: inherit\n");
+		break;
+	case CSS_TEXT_SHADOW_NONE:
+		wrote = snprintf(ptr, *len, "text-shadow: none\n");
+		break;
+	case CSS_TEXT_SHADOW_SET:
+	case CSS_TEXT_SHADOW_CURRENT_COLOR:
+		wrote = snprintf(ptr, *len, "text-shadow: ");
+		ptr += wrote;
+		*len -= wrote;
+
+		if (val == CSS_TEXT_SHADOW_CURRENT_COLOR) {
+			wrote = snprintf(ptr, *len, "currentColor");
+		} else {
+			wrote = snprintf(ptr, *len, "#%08x", color);
+		}
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = snprintf(ptr, *len, " ");
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = dump_css_unit(len1, unit1, ptr, *len);
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = snprintf(ptr, *len, " ");
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = dump_css_unit(len2, unit2, ptr, *len);
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = snprintf(ptr, *len, " ");
+		ptr += wrote;
+		*len -= wrote;
+
+		wrote = dump_css_unit(len3, unit3, ptr, *len);
 		ptr += wrote;
 		*len -= wrote;
 

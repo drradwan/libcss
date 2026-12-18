@@ -810,6 +810,16 @@ enum op_text_indent {
 	TEXT_INDENT_SET			= 0x0080
 };
 
+enum op_text_shadow {
+	/* List terminator; never a shadow's value */
+	TEXT_SHADOW_NONE		= 0x0000,
+	TEXT_SHADOW_SET			= 0x0080,
+	/* A colour operand follows the value */
+	TEXT_SHADOW_COLOUR		= 0x0040,
+	/* A blur radius (length + unit) follows the offsets */
+	TEXT_SHADOW_BLUR		= 0x0020
+};
+
 enum op_text_transform {
 	TEXT_TRANSFORM_CAPITALIZE	= 0x0000,
 	TEXT_TRANSFORM_UPPERCASE	= 0x0001,

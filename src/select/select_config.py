@@ -154,6 +154,8 @@ style = {
         'CSS_OUTLINE_WIDTH_WIDTH', 'CSS_OUTLINE_WIDTH_MEDIUM'),
     ('word_spacing', 2, 'length',
         'CSS_WORD_SPACING_SET', 'CSS_WORD_SPACING_NORMAL'),
+    ('text_shadow', 2, (('color',), ('length',), ('length',), ('length',)),
+        'CSS_TEXT_SHADOW_SET', None, None, 'get'),
     ('writing_mode', 2, None, None, 'CSS_WRITING_MODE_HORIZONTAL_TB'),
     ('aspect_ratio', 2, (('fixed',), ('fixed',)), 'CSS_ASPECT_RATIO_RATIO',
         'CSS_ASPECT_RATIO_AUTO'),

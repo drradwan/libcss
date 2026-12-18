@@ -144,6 +144,7 @@ enum css_properties_e {
 	CSS_PROP_OBJECT_FIT			= 0x07f,
 	CSS_PROP_ROW_GAP			= 0x080,
 	CSS_PROP_ASPECT_RATIO			= 0x081,
+	CSS_PROP_TEXT_SHADOW			= 0x082,
 
 	CSS_N_PROPERTIES
 };
@@ -856,6 +857,14 @@ enum css_text_decoration_e {
 enum css_text_indent_e {
 	CSS_TEXT_INDENT_INHERIT			= 0x0,
 	CSS_TEXT_INDENT_SET			= 0x1
+};
+
+enum css_text_shadow_e {
+	CSS_TEXT_SHADOW_INHERIT			= 0x0,
+	CSS_TEXT_SHADOW_NONE			= 0x1,
+	CSS_TEXT_SHADOW_SET			= 0x2,
+	/* Colour is that of the computed 'color' property */
+	CSS_TEXT_SHADOW_CURRENT_COLOR		= 0x3
 };
 
 enum css_text_transform_e {

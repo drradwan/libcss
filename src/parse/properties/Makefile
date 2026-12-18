@@ -67,6 +67,7 @@ DIR_SOURCES :=				\
 	quotes.c			\
 	stroke_opacity.c		\
 	text_decoration.c		\
+	text_shadow.c			\
 	utils.c				\
 	voice_family.c
 

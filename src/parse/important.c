@@ -344,6 +344,21 @@ void css__make_style_important(css_style *style)
 					offset += 2; /* length + units */
 				break;
 
+			case CSS_PROP_TEXT_SHADOW:
+				while (value & TEXT_SHADOW_SET) {
+					if (value & TEXT_SHADOW_COLOUR)
+						offset++; /* colour */
+
+					offset += 4; /* two length + units */
+
+					if (value & TEXT_SHADOW_BLUR)
+						offset += 2; /* length + units */
+
+					value = bytecode[offset];
+					offset++;
+				}
+				break;
+
 			case CSS_PROP_OPACITY:
 				if (value == OPACITY_SET)
 					offset++; /* value */

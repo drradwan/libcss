@@ -139,6 +139,7 @@ PROPERTY_FUNCS(table_layout);
 PROPERTY_FUNCS(text_align);
 PROPERTY_FUNCS(text_decoration);
 PROPERTY_FUNCS(text_indent);
+PROPERTY_FUNCS(text_shadow);
 PROPERTY_FUNCS(text_transform);
 PROPERTY_FUNCS(top);
 PROPERTY_FUNCS(unicode_bidi);

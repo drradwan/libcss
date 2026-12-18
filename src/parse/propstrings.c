@@ -225,6 +225,7 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("text-align"),
 	SMAP("text-decoration"),
 	SMAP("text-indent"),
+	SMAP("text-shadow"),
 	SMAP("text-transform"),
 	SMAP("top"),
 	SMAP("unicode-bidi"),
