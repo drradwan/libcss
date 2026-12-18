@@ -1280,6 +1280,11 @@ start:
 		perror = parserutils_inputstream_peek(lexer->input,
 				lexer->bytesReadForToken, &cptr, &clen);
 		if (perror != PARSERUTILS_OK && perror != PARSERUTILS_EOF) {
+			/* The input ends here for now. The state is still
+			 * sSTART, so give the '>' back: it is read again
+			 * when there is more. */
+			lexer->currentCol -= lexer->bytesReadForToken;
+			lexer->bytesReadForToken = 0;
 			return css_error_from_parserutils_error(perror);
 		}
 
