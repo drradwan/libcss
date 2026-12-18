@@ -1,0 +1,54 @@
+# Font face enumeration tests
+#
+# Each case is a stylesheet followed by what enumerating its faces
+# through css_stylesheet_count_font_faces() and css_stylesheet_get_font_face()
+# must produce: the count, then for each face
+#   family|font-style|font-weight
+# and for each of its srcs
+#   location-type|format|location
+# Every case is also looked up through css_select_font_faces().
+
+#data
+@font-face { font-family: "AcidAhemTest"; src: url(font.ttf); }
+h1 { font: 20px/1 AcidAhemTest; }
+#expected
+1
+AcidAhemTest|1|1
+ 2|0|font.ttf
+#reset
+
+#data
+@font-face { font-family: My Gentium; src: local(Gentium-Bold), url(GentiumBold.ttf) format("truetype", "woff"); font-weight: bold; font-style: oblique; }
+#expected
+1
+My Gentium|3|2
+ 1|0|Gentium-Bold
+ 2|3|GentiumBold.ttf
+#reset
+
+#data
+@font-face { }
+@font-face { font-family: NoSrc; }
+@font-face { src: url(a.ttf); }
+@font-face { invalid-descriptor: 1; }
+@font-face { src: fhgwgads; }
+#expected
+0
+#reset
+
+#data
+@charset "UTF-8";
+p { color: red }
+@font-face { font-family: A; src: url(a.ttf); }
+@font-face { font-family: A; src: url(b.ttf); font-weight: 700; }
+@font-face { font-family: B; src: local(B-Thing); }
+#expected
+3
+A|1|1
+ 2|0|a.ttf
+A|1|11
+ 2|0|b.ttf
+B|1|1
+ 1|0|B-Thing
+#reset
+

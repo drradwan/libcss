@@ -223,7 +223,42 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		const css_media *media, const css_stylesheet *inline_style,
 		css_select_handler *handler, void *pw,
 		css_select_results **result);
+
+/**
+ * Match an element against the element rules of a selection context.
+ *
+ * The sheets are walked and matched as for css_select_style(); nothing is
+ * computed. A selector with a pseudo-element never matches.
+ *
+ * \param[in]  ctx      Selection context whose sheets hold the selectors
+ * \param[in]  node     Element to match
+ * \param[in]  unit_ctx Current unit conversion context
+ * \param[in]  media    Currently active media specification
+ * \param[in]  handler  Dispatch table of handler functions
+ * \param[in]  pw       Client-specific private data for handler functions
+ * \param[out] match    Updated to true when a selector matches
+ * \return CSS_OK on success, appropriate error otherwise
+ */
+css_error css_select_matches(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool *match);
 css_error css_select_results_destroy(css_select_results *results);
+
+/**
+ * Tell whether a media query list matches, as for an @media rule
+ *
+ * \param[in]  query    The list; empty matches, as "all" does
+ * \param[in]  len      Its length in bytes
+ * \param[in]  unit_ctx Current unit conversion context
+ * \param[in]  media    Currently active media specification
+ * \param[out] match    Updated with the answer; false for a list that does
+ *                      not parse ("not all")
+ * \return CSS_OK on success, appropriate error otherwise
+ */
+css_error css_media_query_matches(const char *query, size_t len,
+		const css_unit_ctx *unit_ctx, const css_media *media,
+		bool *match);
 
 css_error css_select_font_faces(css_select_ctx *ctx,
 		const css_media *media,

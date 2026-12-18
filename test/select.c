@@ -54,6 +54,13 @@ typedef struct line_ctx {
 	bool insheet;
 	bool inerrors;
 	bool inexp;
+	bool inmatch;
+
+	struct {
+		char *selector;
+		char *expect;
+	} *matches;
+	uint32_t n_matches;
 
 	node *tree;
 	node *current;
@@ -1454,10 +1461,193 @@ static void run_test(line_ctx *ctx, const char *exp, size_t explen)
 	printf("Test %d: PASS\n", testnum);
 }
 
+/* Selector matching tests: one query sheet per #match line, matched
+ * against every element of the tree in document order. */
+static void count_nodes(node *n, uint32_t *count)
+{
+	node *c;
+
+	(*count)++;
+	for (c = n->children; c != NULL; c = c->next) {
+		count_nodes(c, count);
+	}
+}
+
+static css_error match_nodes(css_select_ctx *select, node *n,
+		line_ctx *ctx, const char *expect, uint32_t *i, bool *same)
+{
+	css_error error;
+	bool match;
+	node *c;
+
+	error = css_select_matches(select, n, &unit_ctx, &ctx->media,
+			&select_handler, ctx, &match);
+	if (error != CSS_OK)
+		return error;
+
+	if ((expect[*i] == '1') != match) {
+		*same = false;
+	}
+	/* A query must not leave node data that a restyle would then trust */
+	if (n->libcss_node_data != NULL) {
+		*same = false;
+	}
+	(*i)++;
+
+	for (c = n->children; c != NULL; c = c->next) {
+		error = match_nodes(select, c, ctx, expect, i, same);
+		if (error != CSS_OK)
+			return error;
+	}
+
+	return CSS_OK;
+}
+
+static void run_match_test(line_ctx *ctx)
+{
+	static int testnum;
+	uint32_t n_nodes = 0;
+	uint32_t m, i;
+
+	bool failed = false;
+
+	count_nodes(ctx->tree, &n_nodes);
+
+	for (m = 0; m < ctx->n_matches; m++) {
+		css_stylesheet_params params;
+		css_stylesheet *sheet = NULL;
+		css_select_ctx *select = NULL;
+		char text[512];
+		int len;
+		bool same = true;
+
+		testnum++;
+
+		len = snprintf(text, sizeof(text), "%s {color: #010203}",
+				ctx->matches[m].selector);
+		assert(len > 0 && (size_t) len < sizeof(text));
+
+		params.params_version = CSS_STYLESHEET_PARAMS_VERSION_1;
+		params.level = CSS_LEVEL_21;
+		params.charset = "UTF-8";
+		params.url = "foo";
+		params.title = "foo";
+		params.allow_quirks = false;
+		params.inline_style = false;
+		params.resolve = resolve_url;
+		params.resolve_pw = NULL;
+		params.import = NULL;
+		params.import_pw = NULL;
+		params.color = NULL;
+		params.color_pw = NULL;
+		params.font = css_font_resolution_func;
+		params.font_pw = NULL;
+
+		assert(css_stylesheet_create(&params, &sheet) == CSS_OK);
+		/* In two chunks, split after the selector list */
+		len = strlen(ctx->matches[m].selector);
+		(void) css_stylesheet_append_data(sheet, text, len);
+		(void) css_stylesheet_append_data(sheet, text + len,
+				strlen(text) - len);
+		assert(css_stylesheet_data_done(sheet) == CSS_OK);
+		assert(css_stylesheet_count_rules(sheet, &i) == CSS_OK);
+		assert(i == (ctx->matches[m].expect[0] == '!' ? 0 : 1));
+		if (i == 0) {
+			printf("Test %d: PASS  '%s' is invalid\n", testnum,
+					ctx->matches[m].selector);
+			css_stylesheet_destroy(sheet);
+			continue;
+		}
+
+		assert(css_select_ctx_create(&select) == CSS_OK);
+		assert(css_select_ctx_append_sheet(select, sheet,
+				CSS_ORIGIN_AUTHOR, NULL) == CSS_OK);
+
+		i = 0;
+		assert(match_nodes(select, ctx->tree, ctx,
+				ctx->matches[m].expect, &i, &same) == CSS_OK);
+		if (i != n_nodes || strlen(ctx->matches[m].expect) != n_nodes) {
+			printf("Test %d: expected %u results for '%s', got %u\n",
+					testnum, n_nodes,
+					ctx->matches[m].selector, i);
+			same = false;
+		}
+
+		printf("Test %d: %s  '%s' %s\n", testnum, same ? "PASS" : "FAIL",
+				ctx->matches[m].selector,
+				same ? "" : ctx->matches[m].expect);
+		failed |= !same;
+
+		css_select_ctx_destroy(select);
+		css_stylesheet_destroy(sheet);
+	}
+
+	assert(failed == false && "Selectors matched the wrong elements");
+
+	destroy_tree(ctx->tree);
+	ctx->tree = NULL;
+	ctx->current = NULL;
+	ctx->depth = 0;
+	for (m = 0; m < ctx->n_matches; m++) {
+		free(ctx->matches[m].selector);
+		free(ctx->matches[m].expect);
+	}
+	free(ctx->matches);
+	ctx->matches = NULL;
+	ctx->n_matches = 0;
+	ctx->inmatch = false;
+}
+
 static bool handle_line(const char *data, size_t datalen, void *pw)
 {
 	line_ctx *ctx = (line_ctx *) pw;
 	css_error error;
+
+	if (datalen > 1 && data[0] == '#' &&
+			strncasecmp(data, "#match", 6) == 0) {
+		ctx->intree = false;
+		ctx->insheet = false;
+		ctx->inerrors = false;
+		ctx->inexp = false;
+		ctx->inmatch = true;
+		return true;
+	}
+	if (ctx->inmatch) {
+		while (datalen > 0 && (data[datalen - 1] == '\n' ||
+				data[datalen - 1] == '\r')) {
+			datalen--;
+		}
+		if (datalen == 0) {
+			return true;
+		}
+		/* An id selector starts with '#' too */
+		if (datalen == 6 && strncasecmp(data, "#reset", 6) == 0) {
+			run_match_test(ctx);
+			return true;
+		}
+		{
+			const char *tab = memchr(data, '\t', datalen);
+			void *temp;
+
+			if (tab == NULL) {
+				assert(0 && "match line without a tab");
+			}
+
+			temp = realloc(ctx->matches,
+					(ctx->n_matches + 1) * sizeof(*ctx->matches));
+			assert(temp != NULL);
+			ctx->matches = temp;
+
+			ctx->matches[ctx->n_matches].selector =
+					strndup(data, tab - data);
+			ctx->matches[ctx->n_matches].expect =
+					strndup(tab + 1, datalen - (tab - data) - 1);
+			assert(ctx->matches[ctx->n_matches].selector != NULL);
+			assert(ctx->matches[ctx->n_matches].expect != NULL);
+			ctx->n_matches++;
+		}
+		return true;
+	}
 
 	if (data[0] == '#') {
 		if (ctx->intree) {
@@ -1562,8 +1752,11 @@ int main(int argc, char **argv)
 	assert(css__parse_testfile(argv[1], handle_line, &ctx) == true);
 
 	/* and run final test */
-	if (ctx.tree != NULL)
+	if (ctx.inmatch) {
+		run_match_test(&ctx);
+	} else if (ctx.tree != NULL) {
 		run_test(&ctx, ctx.exp, ctx.expused);
+	}
 
 	free(ctx.exp);
 

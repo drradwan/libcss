@@ -160,6 +160,13 @@ css_error css_stylesheet_set_disabled(css_stylesheet *sheet, bool disabled);
 
 css_error css_stylesheet_size(css_stylesheet *sheet, size_t *size);
 
+css_error css_stylesheet_count_rules(const css_stylesheet *sheet,
+		uint32_t *count);
+css_error css_stylesheet_count_font_faces(const css_stylesheet *sheet,
+		uint32_t *count);
+css_error css_stylesheet_get_font_face(const css_stylesheet *sheet,
+		uint32_t index, const css_font_face **font_face);
+
 #ifdef __cplusplus
 }
 #endif

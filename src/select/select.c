@@ -20,6 +20,7 @@
 #include "select/computed.h"
 #include "select/dispatch.h"
 #include "select/hash.h"
+#include "parse/propstrings.h"
 #include "select/mq.h"
 #include "select/propset.h"
 #include "select/font_face.h"
@@ -1022,6 +1023,9 @@ static void css_select__finalise_selection_state(
 	}
 
 	if (state->node_data != NULL) {
+		/* Until css__set_node_data() gives the node its own bloom,
+		 * this is the parent's, which the parent's data owns. */
+		state->node_data->bloom = NULL;
 		css__destroy_node_data(state->node_data);
 	}
 
@@ -1527,6 +1531,119 @@ cleanup:
 }
 
 /**
+ * Match an element against the element rules of a selection context
+ *
+ * \param ctx       Selection context whose sheets hold the selectors
+ * \param node      Element to match
+ * \param unit_ctx  Current unit conversion context
+ * \param media     Currently active media specification
+ * \param handler   Dispatch table of handler functions
+ * \param pw        Client-specific private data for handler functions
+ * \param match     Updated to true when a selector in the context matches
+ * \return CSS_OK on success, appropriate error otherwise.
+ *
+ * The sheets are walked and matched as for css_select_style(), so every
+ * selector a stylesheet can hold is matched the same way here. The walk
+ * stops at the first match and no style is computed.
+ *
+ * Node data is neither read nor written: script can query between a DOM
+ * change and the restyle that follows it, when the bloom filters kept on
+ * the ancestors are out of date and would reject a chain that matches.
+ *
+ * A selector with a pseudo-element never matches.
+ */
+css_error css_select_matches(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool *match)
+{
+	css_select_state state;
+	css_error error;
+	uint32_t i;
+	css_bloom saturated[CSS_BLOOM_SIZE];
+
+	if (ctx == NULL || node == NULL || handler == NULL || match == NULL ||
+	    handler->handler_version != CSS_SELECT_HANDLER_VERSION_1)
+		return CSS_BADPARM;
+
+	*match = false;
+
+	/* Without a parent, no node data is asked for or created */
+	error = css_select__initialise_selection_state(
+			&state, node, NULL, media, unit_ctx, handler, pw);
+	if (error != CSS_OK)
+		return error;
+
+	memset(saturated, 0xff, sizeof(saturated));
+	state.node_data->bloom = saturated;
+	state.match_only = true;
+
+	for (i = 0; i < ctx->n_sheets && state.matched == false; i++) {
+		const css_select_sheet s = ctx->sheets[i];
+
+		if (mq__list_match(s.media, unit_ctx, media, &ctx->str) &&
+				s.sheet->disabled == false) {
+			error = select_from_sheet(ctx, s.sheet, s.origin,
+					&state);
+			if (error != CSS_OK)
+				goto cleanup;
+		}
+	}
+
+	*match = state.matched;
+
+	error = CSS_OK;
+
+cleanup:
+	css_select__finalise_selection_state(&state);
+
+	return error;
+}
+
+/* Exported function documented in libcss/select.h */
+css_error css_media_query_matches(const char *query, size_t len,
+		const css_unit_ctx *unit_ctx, const css_media *media,
+		bool *match)
+{
+	lwc_string **propstrings;
+	css_select_strings str;
+	css_mq_query *mq = NULL;
+	css_error error;
+
+	if (query == NULL || unit_ctx == NULL || media == NULL ||
+			match == NULL)
+		return CSS_BADPARM;
+
+	*match = strspn(query, " \t\n\r\f") >= len;
+	if (*match)
+		return CSS_OK;
+
+	error = css__propstrings_get(&propstrings);
+	if (error != CSS_OK)
+		return error;
+
+	memset(&str, 0, sizeof(str));
+	error = css_select_strings_intern(&str);
+	if (error != CSS_OK) {
+		css__propstrings_unref();
+		return error;
+	}
+
+	error = css_parse_media_query(propstrings, (const uint8_t *) query,
+			len, &mq);
+	if (error == CSS_OK) {
+		*match = mq__list_match(mq, unit_ctx, media, &str);
+		css__mq_query_destroy(mq);
+	} else if (error != CSS_NOMEM) {
+		error = CSS_OK;
+	}
+
+	css_select_strings_unref(&str);
+	css__propstrings_unref();
+	return error;
+}
+
+/**
  * Destroy a selection result set
  *
  * \param results  Result set to destroy
@@ -1805,7 +1922,8 @@ static css_error _select_font_face_from_rule(
 		css_select_font_faces_state *state,
 		const css_select_strings *str)
 {
-	if (mq_rule_good_for_media((const css_rule *) rule,
+	if (rule->font_face != NULL &&
+			mq_rule_good_for_media((const css_rule *) rule,
 			state->unit_ctx, state->media, str)) {
 		bool correct_family = false;
 
@@ -2085,7 +2203,7 @@ css_error match_selectors_in_sheet(css_select_ctx *ctx,
 
 		/* Match and handle the selector chain */
 		error = match_selector_chain(ctx, selector, state);
-		if (error != CSS_OK)
+		if (error != CSS_OK || state->matched)
 			goto cleanup;
 
 		/* Advance to next selector in whichever chain we extracted
@@ -2148,14 +2266,126 @@ static void update_reject_cache(css_select_state *state,
 	state->next_reject--;
 }
 
+/** How the rest of a selector chain fared from a node it was tried at */
+enum chain_result {
+	CHAIN_MATCHES,
+	/** Not from here; another node the combinator leads to may do */
+	CHAIN_FAILS_HERE,
+	/** Not from here nor from any earlier sibling of here */
+	CHAIN_FAILS_SIBLINGS,
+	/** Not from here nor from any ancestor of here */
+	CHAIN_FAILS
+};
+
+/**
+ * Match the combinators of a chain from a node whose compound matched
+ *
+ * \param ctx           Selection context
+ * \param s             The selector that matched at node
+ * \param subject       Whether s is the subject (the chain's first selector)
+ * \param may_optimise  Whether the combinators so far were all ancestor or
+ *                      parent ones, so that the reject cache holds
+ * \param state         Selection state
+ * \param node          The node
+ * \param result        Updated with how the chain fared
+ * \return CSS_OK on success, appropriate error otherwise.
+ *
+ * The nearest node a compound matches need not be the one from which the
+ * rest of the chain matches, so an ancestor or general sibling combinator
+ * tries each candidate in turn. The result says which other candidates are
+ * then pointless, which keeps the work polynomial in the size of the tree.
+ */
+static css_error match_combinators(css_select_ctx *ctx, const css_selector *s,
+		bool subject, bool may_optimise, css_select_state *state,
+		void *node, enum chain_result *result)
+{
+	const css_combinator comb = s->data.comb;
+	bool first = true;
+	void *from = node;
+
+	if (comb == CSS_COMBINATOR_NONE) {
+		*result = CHAIN_MATCHES;
+		return CSS_OK;
+	}
+
+	may_optimise &= (comb == CSS_COMBINATOR_ANCESTOR ||
+			comb == CSS_COMBINATOR_PARENT);
+
+	while (true) {
+		bool rejected_by_cache = false;
+		void *next_node = NULL;
+		css_error error;
+
+		if (s->combinator->data.qname.name != ctx->str.universal) {
+			error = match_named_combinator(ctx, comb,
+					s->combinator, state, from, &next_node);
+		} else {
+			error = match_universal_combinator(ctx, comb,
+					s->combinator, state, from,
+					may_optimise, &rejected_by_cache,
+					&next_node);
+			if (error == CSS_OK && next_node == NULL &&
+					may_optimise && subject && first &&
+					rejected_by_cache == false) {
+				update_reject_cache(state, comb,
+						s->combinator);
+			}
+		}
+		if (error != CSS_OK)
+			return error;
+
+		if (next_node == NULL) {
+			/* No candidate is left */
+			switch (comb) {
+			case CSS_COMBINATOR_ANCESTOR:
+				*result = CHAIN_FAILS;
+				break;
+			case CSS_COMBINATOR_GENERIC_SIBLING:
+				*result = CHAIN_FAILS_SIBLINGS;
+				break;
+			case CSS_COMBINATOR_PARENT:
+				/* Siblings have the same parent */
+				*result = CHAIN_FAILS_SIBLINGS;
+				break;
+			default:
+				*result = CHAIN_FAILS_HERE;
+				break;
+			}
+			return CSS_OK;
+		}
+
+		error = match_combinators(ctx, s->combinator, false,
+				may_optimise, state, next_node, result);
+		if (error != CSS_OK)
+			return error;
+
+		if (*result == CHAIN_MATCHES || *result == CHAIN_FAILS)
+			return CSS_OK;
+
+		switch (comb) {
+		case CSS_COMBINATOR_PARENT:
+			*result = CHAIN_FAILS_SIBLINGS;
+			return CSS_OK;
+		case CSS_COMBINATOR_SIBLING:
+			return CSS_OK;
+		case CSS_COMBINATOR_GENERIC_SIBLING:
+			if (*result == CHAIN_FAILS_SIBLINGS)
+				return CSS_OK;
+			break;
+		default:
+			break;
+		}
+
+		first = false;
+		from = next_node;
+	}
+}
+
 css_error match_selector_chain(css_select_ctx *ctx,
 		const css_selector *selector, css_select_state *state)
 {
-	const css_selector *s = selector;
-	void *node = state->node;
-	const css_selector_detail *detail = &s->data;
-	bool match = false, may_optimise = true;
-	bool rejected_by_cache;
+	bool match = false;
+	enum chain_result result;
 	css_pseudo_element pseudo;
 	css_error error;
 
@@ -2172,7 +2402,8 @@ css_error match_selector_chain(css_select_ctx *ctx,
 	 * any selector chains containing pseudo elements anywhere
 	 * else.
 	 */
-	error = match_details(ctx, node, detail, state, &match, &pseudo);
+	error = match_details(ctx, state->node, &selector->data, state,
+			&match, &pseudo);
 	if (error != CSS_OK)
 		return error;
 
@@ -2180,56 +2411,18 @@ css_error match_selector_chain(css_select_ctx *ctx,
 	if (match == false)
 		return CSS_OK;
 
-	/* Iterate up the selector chain, matching combinators */
-	do {
-		void *next_node = NULL;
+	error = match_combinators(ctx, selector, true, true, state,
+			state->node, &result);
+	if (error != CSS_OK)
+		return error;
 
-		/* Consider any combinator on this selector */
-		if (s->data.comb != CSS_COMBINATOR_NONE &&
-				s->combinator->data.qname.name !=
-					ctx->str.universal) {
-			/* Named combinator */
-			may_optimise &=
-				(s->data.comb == CSS_COMBINATOR_ANCESTOR ||
-				 s->data.comb == CSS_COMBINATOR_PARENT);
+	if (result != CHAIN_MATCHES)
+		return CSS_OK;
 
-			error = match_named_combinator(ctx, s->data.comb,
-					s->combinator, state, node, &next_node);
-			if (error != CSS_OK)
-				return error;
-
-			/* No match for combinator, so reject selector chain */
-			if (next_node == NULL)
-				return CSS_OK;
-		} else if (s->data.comb != CSS_COMBINATOR_NONE) {
-			/* Universal combinator */
-			may_optimise &=
-				(s->data.comb == CSS_COMBINATOR_ANCESTOR ||
-				 s->data.comb == CSS_COMBINATOR_PARENT);
-
-			error = match_universal_combinator(ctx, s->data.comb,
-					s->combinator, state, node,
-					may_optimise, &rejected_by_cache,
-					&next_node);
-			if (error != CSS_OK)
-				return error;
-
-			/* No match for combinator, so reject selector chain */
-			if (next_node == NULL) {
-				if (may_optimise && s == selector &&
-						rejected_by_cache == false) {
-					update_reject_cache(state, s->data.comb,
-							s->combinator);
-				}
-
-				return CSS_OK;
-			}
-		}
-
-		/* Details matched, so progress to combining selector */
-		s = s->combinator;
-		node = next_node;
-	} while (s != NULL);
+	if (state->match_only) {
+		state->matched |= (pseudo == CSS_PSEUDO_ELEMENT_NONE);
+		return CSS_OK;
+	}
 
 	/* If we got here, then the entire selector chain matched, so cascade */
 	state->current_specificity = selector->specificity;

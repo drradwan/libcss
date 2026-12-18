@@ -619,6 +619,108 @@ css_error css_stylesheet_size(css_stylesheet *sheet, size_t *size)
 	return CSS_OK;
 }
 
+/**
+ * Count the top-level rules of a stylesheet
+ *
+ * \param sheet  Sheet to consider
+ * \param count  Pointer to location to receive the count
+ * \return CSS_OK on success.
+ *
+ * \note A rule whose selector does not parse is not in the sheet, so this
+ *	 tells a client whether a selector list it wrapped in a rule is valid.
+ */
+css_error css_stylesheet_count_rules(const css_stylesheet *sheet,
+		uint32_t *count)
+{
+	if (sheet == NULL || count == NULL)
+		return CSS_BADPARM;
+
+	*count = sheet->rule_count;
+
+	return CSS_OK;
+}
+
+/**
+ * Count the font faces a stylesheet defines
+ *
+ * \param sheet  Sheet to consider
+ * \param count  Pointer to location to receive the count
+ * \return CSS_OK on success.
+ *
+ * \note Only the sheet's own top-level @font-face rules are considered;
+ *	 a rule counts only if it has both a font-family descriptor and
+ *	 a src descriptor with at least one location (CSS Fonts 3, section
+ *	 4.1: a rule missing either must not take part in font matching).
+ */
+css_error css_stylesheet_count_font_faces(const css_stylesheet *sheet,
+		uint32_t *count)
+{
+	const css_rule *rule;
+	uint32_t n_faces = 0;
+
+	if (sheet == NULL || count == NULL)
+		return CSS_BADPARM;
+
+	for (rule = sheet->rule_list; rule != NULL; rule = rule->next) {
+		const css_rule_font_face *font_face_rule =
+				(const css_rule_font_face *) rule;
+
+		if (rule->type == CSS_RULE_FONT_FACE &&
+				font_face_rule->font_face != NULL &&
+				font_face_rule->font_face->font_family != NULL &&
+				font_face_rule->font_face->n_srcs > 0) {
+			n_faces++;
+		}
+	}
+
+	*count = n_faces;
+
+	return CSS_OK;
+}
+
+/**
+ * Get a font face a stylesheet defines
+ *
+ * \param sheet      Sheet to consider
+ * \param index      Index of the font face, in rule order
+ * \param font_face  Pointer to location to receive the font face
+ * \return CSS_OK on success, CSS_INVALID if index is out of range.
+ *
+ * \note The faces are those counted by css_stylesheet_count_font_faces.
+ *	 The returned face is owned by the sheet, and is valid until the
+ *	 sheet is destroyed.
+ */
+css_error css_stylesheet_get_font_face(const css_stylesheet *sheet,
+		uint32_t index, const css_font_face **font_face)
+{
+	const css_rule *rule;
+	uint32_t n_faces = 0;
+
+	if (sheet == NULL || font_face == NULL)
+		return CSS_BADPARM;
+
+	for (rule = sheet->rule_list; rule != NULL; rule = rule->next) {
+		const css_rule_font_face *font_face_rule =
+				(const css_rule_font_face *) rule;
+
+		if (rule->type != CSS_RULE_FONT_FACE ||
+				font_face_rule->font_face == NULL ||
+				font_face_rule->font_face->font_family == NULL ||
+				font_face_rule->font_face->n_srcs == 0) {
+			continue;
+		}
+
+		if (n_faces == index) {
+			*font_face = font_face_rule->font_face;
+			return CSS_OK;
+		}
+
+		n_faces++;
+	}
+
+	return CSS_INVALID;
+}
+
 /******************************************************************************
  * Library-private API below here					      *
  ******************************************************************************/

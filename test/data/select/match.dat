@@ -1,0 +1,113 @@
+# Selector matching tests (css_select_matches).
+#
+# Each case: a tree, then #match lines of
+#     <selector list><TAB>one 0 or 1 per element, in document order
+# The query sheet holds only that selector list. "!" instead of the digits:
+# the list does not parse, so the sheet has no rule.
+
+#tree
+| div
+|  id=top
+|  class=wrap
+|  p
+|   class=a
+|   b
+|    id=b1
+|  p
+|   class=b
+|  span
+|   class=a
+|  a
+|   href=x
+|  ul
+|   li
+|   li
+|    class=last
+#match
+p	010100000
+.a	010010000
+#b1	001000000
+div > p	010100000
+div b	001000000
+p + p	000100000
+p ~ span	000010000
+[href]	000001000
+li:last-child	000000001
+li:first-child	000000010
+p, span	010110000
+p.a b	001000000
+span, .last	000010001
+:root	100000000
+*	111111111
+b, i	001000000
+.wrap > .a	010010000
+ul li:nth-child(2)	000000001
+div .a, #b1	011010000
+:not(p)	101011111
+p::before	000000000
+a:hover	000000000
+p[	!
+p >	!
+..a	!
+:nonsense(	!
+:nonsense	!
+p, :nonsense	!
+#reset
+
+#tree
+| article
+|  p
+|   class=x
+|  p
+|   class=x
+|  p
+#match
+p.x	0110
+p:not(.x)	0001
+article > p:nth-child(odd)	0101
+#reset
+
+# Backtracking: the nearest ancestor or sibling that matches a compound need
+# not be the one from which the rest of the chain matches.
+#tree
+| body
+|  div
+|   id=one
+|  div
+|  div
+|   class=far
+|   div
+|    div
+|    div
+|     div
+|      class=leaf
+|      i
+#match
+#one ~ div div + div > div	000000010
+.far > div i	000000001
+body > div .leaf	000000010
+.far > div > div > div i	000000001
+#one + div div	000000000
+body > .far div div div i	000000001
+body > .far div div div div i	000000000
+#one ~ .far .leaf	000000010
+#reset
+
+#tree
+| ul
+|  li
+|   class=a
+|  li
+|   class=b
+|  li
+|   class=a
+|  li
+|   class=b
+|  li
+|   class=c
+#match
+.b + .a ~ .c	000001
+li:first-child + .b ~ .c	000001
+.a + .a ~ .c	000000
+li:first-child ~ li ~ .c	000001
+#reset
