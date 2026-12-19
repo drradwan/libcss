@@ -1776,6 +1776,63 @@ void dump_bytecode(css_style *style, char **ptr, uint32_t depth)
 				case CURSOR_PROGRESS:
 					*ptr += sprintf(*ptr, "progress");
 					break;
+				case CURSOR_NONE:
+					*ptr += sprintf(*ptr, "none");
+					break;
+				case CURSOR_CONTEXT_MENU:
+					*ptr += sprintf(*ptr, "context-menu");
+					break;
+				case CURSOR_CELL:
+					*ptr += sprintf(*ptr, "cell");
+					break;
+				case CURSOR_VERTICAL_TEXT:
+					*ptr += sprintf(*ptr, "vertical-text");
+					break;
+				case CURSOR_ALIAS:
+					*ptr += sprintf(*ptr, "alias");
+					break;
+				case CURSOR_COPY:
+					*ptr += sprintf(*ptr, "copy");
+					break;
+				case CURSOR_NO_DROP:
+					*ptr += sprintf(*ptr, "no-drop");
+					break;
+				case CURSOR_NOT_ALLOWED:
+					*ptr += sprintf(*ptr, "not-allowed");
+					break;
+				case CURSOR_EW_RESIZE:
+					*ptr += sprintf(*ptr, "ew-resize");
+					break;
+				case CURSOR_NS_RESIZE:
+					*ptr += sprintf(*ptr, "ns-resize");
+					break;
+				case CURSOR_NESW_RESIZE:
+					*ptr += sprintf(*ptr, "nesw-resize");
+					break;
+				case CURSOR_NWSE_RESIZE:
+					*ptr += sprintf(*ptr, "nwse-resize");
+					break;
+				case CURSOR_COL_RESIZE:
+					*ptr += sprintf(*ptr, "col-resize");
+					break;
+				case CURSOR_ROW_RESIZE:
+					*ptr += sprintf(*ptr, "row-resize");
+					break;
+				case CURSOR_ALL_SCROLL:
+					*ptr += sprintf(*ptr, "all-scroll");
+					break;
+				case CURSOR_ZOOM_IN:
+					*ptr += sprintf(*ptr, "zoom-in");
+					break;
+				case CURSOR_ZOOM_OUT:
+					*ptr += sprintf(*ptr, "zoom-out");
+					break;
+				case CURSOR_GRAB:
+					*ptr += sprintf(*ptr, "grab");
+					break;
+				case CURSOR_GRABBING:
+					*ptr += sprintf(*ptr, "grabbing");
+					break;
 				}
 				break;
 			case CSS_PROP_DIRECTION:

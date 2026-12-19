@@ -1484,6 +1484,22 @@ p:before { content: open-quote url('http://picodrive.acornarcade.com/') " : " at
 #reset
 
 #data
+* { cursor: none; }
+#errors
+#expected
+| 1 *
+|   0x0044001e
+#reset
+
+#data
+* { cursor: grabbing; }
+#errors
+#expected
+| 1 *
+|   0x008c001e
+#reset
+
+#data
 * { cursor: url(cursor.png), pointer; }
 #errors
 #expected

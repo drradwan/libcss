@@ -52,59 +52,8 @@ css_error css__cascade_cursor(uint32_t opv, css_style *style,
 			advance_bytecode(style, sizeof(v));
 		}
 
-		switch (v) {
-		case CURSOR_AUTO:
-			value = CSS_CURSOR_AUTO;
-			break;
-		case CURSOR_CROSSHAIR:
-			value = CSS_CURSOR_CROSSHAIR;
-			break;
-		case CURSOR_DEFAULT:
-			value = CSS_CURSOR_DEFAULT;
-			break;
-		case CURSOR_POINTER:
-			value = CSS_CURSOR_POINTER;
-			break;
-		case CURSOR_MOVE:
-			value = CSS_CURSOR_MOVE;
-			break;
-		case CURSOR_E_RESIZE:
-			value = CSS_CURSOR_E_RESIZE;
-			break;
-		case CURSOR_NE_RESIZE:
-			value = CSS_CURSOR_NE_RESIZE;
-			break;
-		case CURSOR_NW_RESIZE:
-			value = CSS_CURSOR_NW_RESIZE;
-			break;
-		case CURSOR_N_RESIZE:
-			value = CSS_CURSOR_N_RESIZE;
-			break;
-		case CURSOR_SE_RESIZE:
-			value = CSS_CURSOR_SE_RESIZE;
-			break;
-		case CURSOR_SW_RESIZE:
-			value = CSS_CURSOR_SW_RESIZE;
-			break;
-		case CURSOR_S_RESIZE:
-			value = CSS_CURSOR_S_RESIZE;
-			break;
-		case CURSOR_W_RESIZE:
-			value = CSS_CURSOR_W_RESIZE;
-			break;
-		case CURSOR_TEXT:
-			value = CSS_CURSOR_TEXT;
-			break;
-		case CURSOR_WAIT:
-			value = CSS_CURSOR_WAIT;
-			break;
-		case CURSOR_HELP:
-			value = CSS_CURSOR_HELP;
-			break;
-		case CURSOR_PROGRESS:
-			value = CSS_CURSOR_PROGRESS;
-			break;
-		}
+		/* The values are those of the bytecode, after "inherit" */
+		value = v + CSS_CURSOR_AUTO;
 	}
 
 	/* Terminate array with blank entry, if needed */

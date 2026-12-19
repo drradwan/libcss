@@ -700,7 +700,26 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("threedshadow"),
 	SMAP("window"),
 	SMAP("windowframe"),
-	SMAP("windowtext")
+	SMAP("windowtext"),
+
+	SMAP("context-menu"),
+	SMAP("cell"),
+	SMAP("vertical-text"),
+	SMAP("alias"),
+	SMAP("copy"),
+	SMAP("no-drop"),
+	SMAP("not-allowed"),
+	SMAP("ew-resize"),
+	SMAP("ns-resize"),
+	SMAP("nesw-resize"),
+	SMAP("nwse-resize"),
+	SMAP("col-resize"),
+	SMAP("row-resize"),
+	SMAP("all-scroll"),
+	SMAP("zoom-in"),
+	SMAP("zoom-out"),
+	SMAP("grab"),
+	SMAP("grabbing"),
 };
 
 

@@ -30,17 +30,54 @@ css_error css__parse_cursor(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result)
 {
+	static const struct {
+		uint16_t string;
+		uint16_t value;
+	} keywords[] = {
+		{ AUTO, CURSOR_AUTO },
+		{ CROSSHAIR, CURSOR_CROSSHAIR },
+		{ DEFAULT, CURSOR_DEFAULT },
+		{ POINTER, CURSOR_POINTER },
+		{ MOVE, CURSOR_MOVE },
+		{ E_RESIZE, CURSOR_E_RESIZE },
+		{ NE_RESIZE, CURSOR_NE_RESIZE },
+		{ NW_RESIZE, CURSOR_NW_RESIZE },
+		{ N_RESIZE, CURSOR_N_RESIZE },
+		{ SE_RESIZE, CURSOR_SE_RESIZE },
+		{ SW_RESIZE, CURSOR_SW_RESIZE },
+		{ S_RESIZE, CURSOR_S_RESIZE },
+		{ W_RESIZE, CURSOR_W_RESIZE },
+		{ LIBCSS_TEXT, CURSOR_TEXT },
+		{ WAIT, CURSOR_WAIT },
+		{ HELP, CURSOR_HELP },
+		{ PROGRESS, CURSOR_PROGRESS },
+		{ NONE, CURSOR_NONE },
+		{ CONTEXT_MENU, CURSOR_CONTEXT_MENU },
+		{ CELL, CURSOR_CELL },
+		{ VERTICAL_TEXT, CURSOR_VERTICAL_TEXT },
+		{ ALIAS, CURSOR_ALIAS },
+		{ COPY, CURSOR_COPY },
+		{ NO_DROP, CURSOR_NO_DROP },
+		{ NOT_ALLOWED, CURSOR_NOT_ALLOWED },
+		{ EW_RESIZE, CURSOR_EW_RESIZE },
+		{ NS_RESIZE, CURSOR_NS_RESIZE },
+		{ NESW_RESIZE, CURSOR_NESW_RESIZE },
+		{ NWSE_RESIZE, CURSOR_NWSE_RESIZE },
+		{ COL_RESIZE, CURSOR_COL_RESIZE },
+		{ ROW_RESIZE, CURSOR_ROW_RESIZE },
+		{ ALL_SCROLL, CURSOR_ALL_SCROLL },
+		{ ZOOM_IN, CURSOR_ZOOM_IN },
+		{ ZOOM_OUT, CURSOR_ZOOM_OUT },
+		{ GRAB, CURSOR_GRAB },
+		{ GRABBING, CURSOR_GRABBING }
+	};
 	int32_t orig_ctx = *ctx;
 	css_error error = CSS_OK;
 	const css_token *token;
 	enum flag_value flag_value;
 	bool match;
 
-	/* [ (URI ',')* IDENT(auto, crosshair, default, pointer, move, e-resize,
-	 *              ne-resize, nw-resize, n-resize, se-resize, sw-resize,
-	 *              s-resize, w-resize, text, wait, help, progress) ]
-	 * | IDENT(inherit)
-	 */
+	/* [ (URI ',')* IDENT(one of the keywords) ] | IDENT(inherit) */
 	token = parserutils_vector_iterate(vector, ctx);
 	if ((token == NULL) ||
 	    (token->type != CSS_TOKEN_IDENT &&
@@ -120,76 +157,18 @@ css_error css__parse_cursor(css_language *c,
 
 		/* IDENT */
 		if (token != NULL && token->type == CSS_TOKEN_IDENT) {
-			if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[AUTO],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_AUTO);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[CROSSHAIR],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_CROSSHAIR);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[DEFAULT],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_DEFAULT);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[POINTER],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_POINTER);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[MOVE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_MOVE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[E_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_E_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[NE_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_NE_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[NW_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_NW_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[N_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_N_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[SE_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_SE_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[SW_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_SW_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[S_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_S_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[W_RESIZE],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_W_RESIZE);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[LIBCSS_TEXT],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_TEXT);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[WAIT],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_WAIT);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[HELP],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_HELP);
-			} else if ((lwc_string_caseless_isequal(
-					token->idata, c->strings[PROGRESS],
-					&match) == lwc_error_ok && match)) {
-				error=CSS_APPEND(CURSOR_PROGRESS);
-			} else {
-				error =  CSS_INVALID;
+			size_t i;
+
+			error = CSS_INVALID;
+			for (i = 0; i < sizeof(keywords) / sizeof(keywords[0]);
+					i++) {
+				if (lwc_string_caseless_isequal(token->idata,
+						c->strings[keywords[i].string],
+						&match) == lwc_error_ok &&
+						match) {
+					error = CSS_APPEND(keywords[i].value);
+					break;
+				}
 			}
 		}
 
