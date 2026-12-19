@@ -276,6 +276,59 @@ css_error css__computed_style_clone(
 	return CSS_OK;
 }
 
+/* Styles that were composed, since many elements have the same style and the
+ * same parent's. They are interned, so the same one is the same object. The
+ * table is of any size: it only has to hold most of the styles of a page. */
+static struct composed {
+	css_computed_style *parent;
+	css_computed_style *child;
+	css_computed_style *composed;
+} composed_styles[1024];
+
+/** The units they were composed with */
+static css_unit_ctx composed_units;
+
+static void forget_composed(struct composed *c)
+{
+	if (c->composed == NULL)
+		return;
+	css_computed_style_destroy(c->parent);
+	css_computed_style_destroy(c->child);
+	css_computed_style_destroy(c->composed);
+	c->parent = c->child = c->composed = NULL;
+}
+
+/* documented in computed.h */
+void css__forget_composed(void)
+{
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(composed_styles); i++)
+		forget_composed(&composed_styles[i]);
+	if (composed_units.root_style != NULL)
+		css_computed_style_destroy((css_computed_style *)
+				composed_units.root_style);
+	composed_units.root_style = NULL;
+}
+
+/** Get the place of a composed style, which may have another one */
+static struct composed *find_composed(const css_computed_style *parent,
+		const css_computed_style *child, const css_unit_ctx *unit_ctx)
+{
+	uintptr_t hash;
+
+	if (memcmp(&composed_units, unit_ctx, sizeof(*unit_ctx)) != 0) {
+		css__forget_composed();
+		memcpy(&composed_units, unit_ctx, sizeof(*unit_ctx));
+		if (unit_ctx->root_style != NULL)
+			css__computed_style_ref((css_computed_style *)
+					unit_ctx->root_style);
+	}
+	hash = ((uintptr_t) parent >> 4) * 31 + ((uintptr_t) child >> 4);
+	hash ^= hash >> 10;
+	return &composed_styles[hash % N_ELEMENTS(composed_styles)];
+}
+
 /**
  * Compose two computed styles
  *
@@ -295,9 +348,16 @@ css_error css_computed_style_compose(
 		const css_unit_ctx *unit_ctx,
 		css_computed_style **restrict result)
 {
+	struct composed *known = find_composed(parent, child, unit_ctx);
 	css_computed_style *composed;
 	css_error error;
 	size_t i;
+
+	if (known->composed != NULL && known->parent == parent &&
+			known->child == child) {
+		*result = css__computed_style_ref(known->composed);
+		return CSS_OK;
+	}
 
 	/* TODO:
 	 *   Make this function take a composition context, to allow us
@@ -324,7 +384,15 @@ css_error css_computed_style_compose(
 	}
 
 	*result = composed;
-	return css__arena_intern_style(result);
+	error = css__arena_intern_style(result);
+	if (error != CSS_OK)
+		return error;
+
+	forget_composed(known);
+	known->parent = css__computed_style_ref((css_computed_style *) parent);
+	known->child = css__computed_style_ref((css_computed_style *) child);
+	known->composed = css__computed_style_ref(*result);
+	return CSS_OK;
 }
 
 /******************************************************************************

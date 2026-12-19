@@ -41,9 +41,6 @@ typedef enum css_node_flags {
 	CSS_NODE_FLAGS_PSEUDO_CLASS_HOVER   = (1 <<  4),
 	CSS_NODE_FLAGS_PSEUDO_CLASS_LINK    = (1 <<  5),
 	CSS_NODE_FLAGS_PSEUDO_CLASS_VISITED = (1 <<  6),
-	CSS_NODE_FLAGS_TAINT_PSEUDO_CLASS   = (1 <<  7),
-	CSS_NODE_FLAGS_TAINT_ATTRIBUTE      = (1 <<  8),
-	CSS_NODE_FLAGS_TAINT_SIBLING        = (1 <<  9),
 	CSS_NODE_FLAGS__PSEUDO_CLASSES_MASK =
 			(CSS_NODE_FLAGS_PSEUDO_CLASS_ACTIVE |
 			 CSS_NODE_FLAGS_PSEUDO_CLASS_FOCUS  |
@@ -56,7 +53,22 @@ struct css_node_data {
 	css_select_results partial;
 	css_bloom *bloom;
 	css_node_flags flags;
+
+	/* For sharing styles (share.h), valid in an epoch */
+	uint32_t epoch;
+	uint32_t serial;		/* The element's own number */
+	uint32_t group;			/* Elements like it have the same */
 };
+
+/** A pseudo class that was tested while selecting for an element */
+typedef struct css_share_test {
+	const css_selector_detail *detail;
+	bool matched;
+} css_share_test;
+
+/* Safety limit: styles that depend on more tests are not shared, since making
+ * the tests again would take as long as selecting */
+#define CSS_SHARE_MAX_TESTS 32
 
 struct revert_data {
 	prop_state props[CSS_N_PROPERTIES][CSS_PSEUDO_ELEMENT_COUNT];
@@ -91,15 +103,24 @@ typedef struct css_select_state {
 	lwc_string **classes;		/* Node classes, if any */
 	uint32_t n_classes;		/* Number of classes */
 
-	reject_item reject_cache[128];	/* Reject cache (filled from end) */
 	reject_item *next_reject;	/* Next free slot in reject cache */
 
 	struct css_node_data *node_data;	/* Data we'll store on node */
+
+	/* What the outcome depends on besides the element's group */
+	css_share_test tests[CSS_SHARE_MAX_TESTS];
+	uint32_t n_tests;		/* More than there is room: too many */
+	bool depends_on_parent;		/* On which elements are above it */
+	bool depends_on_previous;	/* On the group of the one before it */
+	bool depends_on_siblings;	/* On more than that */
+	void *previous;			/* The element before it, if it does */
 
 	bool match_only;		/* Stop at a match; compute no style */
 	bool match_pseudo;		/* match_only: for a pseudo-element too */
 	bool matched;			/* match_only: a selector matched */
 
+	/* Not cleared with the rest, as most elements do without */
+	reject_item reject_cache[128];	/* Reject cache (filled from end) */
 	prop_state props[CSS_N_PROPERTIES][CSS_PSEUDO_ELEMENT_COUNT];
 } css_select_state;
 
@@ -108,6 +129,14 @@ static inline void advance_bytecode(css_style *style, uint32_t n_bytes)
 	style->used -= (n_bytes / sizeof(css_code_t));
 	style->bytecode = style->bytecode + (n_bytes / sizeof(css_code_t));
 }
+
+/** Test an attribute selector on a node, as if it was not negated */
+css_error css__match_attribute(css_select_state *state, void *node,
+		const css_selector_detail *detail, bool *match);
+
+/** Test a pseudo class on the node being selected for, without noting it */
+css_error css__test_again(css_select_ctx *ctx, css_select_state *state,
+		const css_selector_detail *detail, bool *match);
 
 bool css__outranks_existing(uint16_t op, bool important,
 		css_select_state *state, enum flag_value explicit_default);

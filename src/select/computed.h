@@ -44,4 +44,7 @@ css_error css__compute_absolute_values(const css_computed_style *parent,
 		css_computed_style *style,
 		const css_unit_ctx *unit_ctx);
 
+/** Let go of the styles that css_computed_style_compose() keeps */
+void css__forget_composed(void);
+
 #endif

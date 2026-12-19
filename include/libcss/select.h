@@ -314,6 +314,16 @@ css_error css_select_ctx_name_scope(css_select_ctx *ctx,
 css_error css_select_ctx_order_matters(css_select_ctx *ctx, bool *matters);
 
 /**
+ * Forget which styles were selected for which kinds of elements
+ *
+ * css_select_style() gives like elements the same styles without selecting
+ * again. The client must call this between two calls of css_select_style() if
+ * something in the document or in a stylesheet changed, which includes what
+ * the handler says of an element.
+ */
+css_error css_select_ctx_forget_shared(css_select_ctx *ctx);
+
+/**
  * Tell whether a media query list matches, as for an @media rule
  *
  * \param[in]  query    The list; empty matches, as "all" does

@@ -6,6 +6,7 @@
  */
 
 #include <assert.h>
+#include <stddef.h>
 #include <string.h>
 
 #include <libwapcaplet/libwapcaplet.h>
@@ -26,16 +27,18 @@
 #include "select/font_face.h"
 #include "select/scope.h"
 #include "select/select.h"
+#include "select/share.h"
 #include "select/strings.h"
 #include "select/unit.h"
 #include "utils/parserutilserror.h"
 #include "utils/utils.h"
 
+/* Define this to select also for the elements that are given the styles of
+ * another, and to say where that gives something else */
+#undef CHECK_STYLE_SHARING
+
 /* Define this to enable verbose messages when matching selector chains */
 #undef DEBUG_CHAIN_MATCHING
-
-/* Define this to enable verbose messages when attempting to share styles */
-#undef DEBUG_STYLE_SHARING
 
 /**
  * Container for stylesheet selection info
@@ -67,6 +70,12 @@ struct css_select_ctx {
 
 	/* Names in the selectors, made when first asked for */
 	css_scope_map *scopes;
+
+	/* Styles to give to like elements, made when first selecting, for
+	 * this media and these units */
+	css_share *share;
+	css_media share_media;
+	css_unit_ctx share_unit_ctx;
 };
 
 /**
@@ -300,6 +309,8 @@ css_error css_select_ctx_destroy(css_select_ctx *ctx)
 	}
 
 	css_calculator_unref(ctx->calc);
+	css__share_destroy(ctx->share);
+	css__forget_composed();
 	css__scope_map_destroy(ctx->scopes);
 
 	free(ctx);
@@ -389,6 +400,8 @@ css_error css_select_ctx_insert_sheet(css_select_ctx *ctx,
 
 	ctx->uses_revert |= sheet->uses_revert;
 
+	css__share_destroy(ctx->share);
+	ctx->share = NULL;
 	css__scope_map_destroy(ctx->scopes);
 	ctx->scopes = NULL;
 
@@ -421,6 +434,8 @@ css_error css_select_ctx_remove_sheet(css_select_ctx *ctx,
 		return CSS_INVALID;
 
 	css__mq_query_destroy(ctx->sheets[index].media);
+	css__share_destroy(ctx->share);
+	ctx->share = NULL;
 	css__scope_map_destroy(ctx->scopes);
 	ctx->scopes = NULL;
 
@@ -741,290 +756,6 @@ static css_error css__set_node_data(void *node, css_select_state *state,
 }
 
 
-/** The releationship of a share candidate node to the selection node. */
-enum share_candidate_type {
-	CANDIDATE_SIBLING,
-	CANDIDATE_COUSIN,
-};
-
-
-/**
- * Get node_data for candidate node if we can reuse its style.
- *
- * \param[in]  state                 The selection state for current node.
- * \param[in]  share_candidate_node  The node to test id and classes of.
- * \param[in]  type                  The candidate's relation to selection node.
- * \param[out] sharable_node_data    Returns node_data or NULL.
- * \return CSS_OK on success, appropriate error otherwise.
- */
-static css_error css_select_style__get_sharable_node_data_for_candidate(
-		css_select_state *state,
-		void *share_candidate_node,
-		enum share_candidate_type type,
-		struct css_node_data **sharable_node_data)
-{
-	css_error error;
-	lwc_string *share_candidate_id;
-	uint32_t share_candidate_n_classes;
-	lwc_string **share_candidate_classes;
-	struct css_node_data *node_data;
-
-	UNUSED(type);
-
-	*sharable_node_data = NULL;
-
-	/* We get the candidate node data first, as if it has none, we can't
-	 * share its data anyway.
-	 * Hideous casting to avoid warnings on all platforms we build for. */
-	error = state->handler->get_libcss_node_data(state->pw,
-			share_candidate_node, (void **) (void *) &node_data);
-	if (error != CSS_OK || node_data == NULL || node_data->
-			partial.styles[CSS_PSEUDO_ELEMENT_NONE] == NULL) {
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: no candidate node data\n",
-				lwc_string_data(state->element.name));
-#endif
-		return error;
-	}
-
-	/* If one node has hints and other doesn't then can't share */
-	if ((node_data->flags & CSS_NODE_FLAGS_HAS_HINTS) !=
-			(state->node_data->flags & CSS_NODE_FLAGS_HAS_HINTS)) {
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: have hints mismatch\n",
-				lwc_string_data(state->element.name));
-#endif
-		return CSS_OK;
-	}
-
-	/* If the node and candidate node had different pseudo classes, we
-	 * can't share. */
-	if ((node_data->flags & CSS_NODE_FLAGS__PSEUDO_CLASSES_MASK) !=
-			(state->node_data->flags &
-					CSS_NODE_FLAGS__PSEUDO_CLASSES_MASK)) {
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: different pseudo classes\n",
-				lwc_string_data(state->element.name));
-#endif
-		return CSS_OK;
-
-	}
-
-	/* If the node was affected by attribute or pseudo class rules,
-	 * or had an inline style, it's not a candidate for sharing */
-	if (node_data->flags & (
-			CSS_NODE_FLAGS_TAINT_PSEUDO_CLASS |
-			CSS_NODE_FLAGS_TAINT_ATTRIBUTE |
-			CSS_NODE_FLAGS_TAINT_SIBLING |
-			CSS_NODE_FLAGS_HAS_INLINE_STYLE)) {
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: candidate flags: %s%s%s%s\n",
-				lwc_string_data(state->element.name),
-				(node_data->flags &
-					CSS_NODE_FLAGS_TAINT_PSEUDO_CLASS) ?
-						"PSEUDOCLASS" : "",
-				(node_data->flags &
-					CSS_NODE_FLAGS_TAINT_ATTRIBUTE) ?
-						" ATTRIBUTE" : "",
-				(node_data->flags &
-					CSS_NODE_FLAGS_TAINT_SIBLING) ?
-						" SIBLING" : "",
-				(node_data->flags &
-					CSS_NODE_FLAGS_HAS_INLINE_STYLE) ?
-						" INLINE_STYLE" : "");
-#endif
-		return CSS_OK;
-	}
-
-	/* Check candidate ID doesn't prevent sharing */
-	error = state->handler->node_id(state->pw,
-			share_candidate_node,
-			&share_candidate_id);
-	if (error != CSS_OK) {
-		return error;
-
-	} else if (share_candidate_id != NULL) {
-		lwc_string_unref(share_candidate_id);
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: candidate id\n",
-				lwc_string_data(state->element.name));
-#endif
-		return CSS_OK;
-	}
-
-	/* Check candidate classes don't prevent sharing */
-	error = state->handler->node_classes(state->pw,
-			share_candidate_node,
-			&share_candidate_classes,
-			&share_candidate_n_classes);
-	if (error != CSS_OK) {
-		return error;
-	}
-
-	if (state->n_classes != share_candidate_n_classes) {
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: class count mismatch\n",
-				lwc_string_data(state->element.name));
-#endif
-		goto cleanup;
-	}
-
-	/* TODO: no need to care about the order, but it's simpler to
-	 *       have an ordered match, and authors are more likely to be
-	 *       consistent than  not. */
-	for (uint32_t i = 0; i < share_candidate_n_classes; i++) {
-		bool match;
-		if (lwc_string_caseless_isequal(
-				state->classes[i],
-				share_candidate_classes[i],
-				&match) == lwc_error_ok &&
-				match == false) {
-#ifdef DEBUG_STYLE_SHARING
-			printf("      \t%s\tno share: class mismatch\n",
-					lwc_string_data(state->element.name));
-#endif
-			goto cleanup;
-		}
-	}
-
-	if (node_data->flags & CSS_NODE_FLAGS_HAS_HINTS) {
-		/* TODO: check hints match.  For now, just prevent sharing */
-#ifdef DEBUG_STYLE_SHARING
-		printf("      \t%s\tno share: hints\n",
-				lwc_string_data(state->element.name));
-#endif
-		goto cleanup;
-	}
-
-	*sharable_node_data = node_data;
-
-cleanup:
-	if (share_candidate_classes != NULL) {
-		for (uint32_t i = 0; i < share_candidate_n_classes; i++) {
-			lwc_string_unref(share_candidate_classes[i]);
-		}
-	}
-
-	return CSS_OK;
-}
-
-
-/**
- * Get previous named cousin node.
- *
- * \param[in]  state       The selection state for current node.
- * \param[in]  node        The node to get the cousin of.
- * \param[out] cousin_out  Returns a cousin node or NULL.
- * \return CSS_OK on success or appropriate error otherwise.
- */
-static css_error css_select_style__get_named_cousin(
-		css_select_state *state, void *node,
-		void **cousin_out)
-{
-	/* TODO:
-	 *
-	 * Consider cousin nodes; Go to parent's previous sibling's last child.
-	 * The parent and the parent's sibling must be "similar".
-	 */
-	UNUSED(state);
-	UNUSED(node);
-
-	*cousin_out = NULL;
-
-	return CSS_OK;
-}
-
-
-/**
- * Get node_data for any node that we can reuse the style for.
- *
- * This is an optimisation to needing to perform selection for a node,
- * by sharing the style for a previous node.
- *
- * \param[in]  node                Node we're selecting for.
- * \param[in]  state               The current selection state.
- * \param[out] sharable_node_data  Returns node_data or NULL.
- * \return CSS_OK on success or appropriate error otherwise.
- */
-static css_error css_select_style__get_sharable_node_data(
-		void *node, css_select_state *state,
-		struct css_node_data **sharable_node_data)
-{
-	css_error error;
-	enum share_candidate_type type = CANDIDATE_SIBLING;
-
-	*sharable_node_data = NULL;
-
-	/* TODO: move this test to caller? */
-	if (state->id != NULL) {
-		/* If the node has an ID can't share another node's style. */
-		/* TODO: Consider whether this ID exists in the ID hash tables.
-		 *       (If not, the ID cannot affect the node's style.)
-		 *
-		 *       Call css__selector_hash_find_by_id, for each sheet,
-		 *       and if we get a non-NULL "matched" then return.
-		 *
-		 *       Check overhead is worth cost. */
-#ifdef DEBUG_STYLE_SHARING
-printf("      \t%s\tno share: node id (%s)\n", lwc_string_data(state->element.name), lwc_string_data(state->id));
-#endif
-		return CSS_OK;
-	}
-	if (state->node_data->flags & CSS_NODE_FLAGS_HAS_INLINE_STYLE) {
-#ifdef DEBUG_STYLE_SHARING
-printf("      \t%s\tno share: inline style\n");
-#endif
-		return CSS_OK;
-	}
-
-	while (true) {
-		void *share_candidate_node;
-
-		/* Get previous sibling with same element name */
-		error = state->handler->named_generic_sibling_node(state->pw,
-				node, &state->element, &share_candidate_node);
-		if (error != CSS_OK) {
-			return error;
-		} else {
-			if (share_candidate_node == NULL) {
-				error = css_select_style__get_named_cousin(
-						state, node,
-						&share_candidate_node);
-				if (error != CSS_OK) {
-					return error;
-				} else {
-					if (share_candidate_node == NULL) {
-						break;
-					}
-				}
-				type = CANDIDATE_COUSIN;
-			}
-		}
-
-		/* Check whether we can share the candidate node's
-		 * style.  We already know the element names match,
-		 * check that candidate node's ID and class won't
-		 * prevent sharing. */
-		error = css_select_style__get_sharable_node_data_for_candidate(
-				state, share_candidate_node,
-				type, sharable_node_data);
-		if (error != CSS_OK) {
-			return error;
-		}
-
-		if (*sharable_node_data != NULL) {
-			/* Found style date we can share */
-			break;
-		}
-
-		/* Can't share with this; look for another */
-		node = share_candidate_node;
-	}
-
-	return CSS_OK;
-}
-
-
 /**
  * Finalise a selection state, releasing any resources it owns
  *
@@ -1094,7 +825,7 @@ static css_error css_select__initialise_selection_state(
 	bool match;
 
 	/* Set up the selection state */
-	memset(state, 0, sizeof(*state));
+	memset(state, 0, offsetof(css_select_state, reject_cache));
 	state->node = node;
 	state->media = media;
 	state->unit_ctx = unit_ctx;
@@ -1249,6 +980,65 @@ static css_error css__select_revert_property(
 	return CSS_OK;
 }
 
+static css_error css__ensure_scopes(css_select_ctx *ctx)
+{
+	css_error error = CSS_OK;
+	uint32_t i;
+
+	if (ctx->scopes != NULL)
+		return CSS_OK;
+
+	ctx->scopes = css__scope_map_create();
+	if (ctx->scopes == NULL)
+		return CSS_NOMEM;
+	for (i = 0; i < ctx->n_sheets && error == CSS_OK; i++)
+		error = css__scope_map_add_sheet(ctx->scopes,
+				ctx->sheets[i].sheet);
+	if (error != CSS_OK) {
+		css__scope_map_destroy(ctx->scopes);
+		ctx->scopes = NULL;
+	}
+	return error;
+}
+
+static css_error css__ensure_share(css_select_ctx *ctx, const css_media *media,
+		const css_unit_ctx *unit_ctx)
+{
+	css_error error;
+	uint32_t i;
+
+	if (ctx->share != NULL) {
+		/* But for the style of the root element, on which selecting
+		 * does not depend, and which comes after that */
+		if (memcmp(&ctx->share_media, media, sizeof(*media)) != 0 ||
+				memcmp(&ctx->share_unit_ctx, unit_ctx,
+					offsetof(css_unit_ctx, root_style))
+					!= 0) {
+			css__share_forget(ctx->share);
+			ctx->share_media = *media;
+			memcpy(&ctx->share_unit_ctx, unit_ctx,
+					sizeof(*unit_ctx));
+		}
+		return CSS_OK;
+	}
+
+	error = css__ensure_scopes(ctx);
+	if (error != CSS_OK)
+		return error;
+	ctx->share = css__share_create(ctx->scopes);
+	if (ctx->share == NULL)
+		return CSS_NOMEM;
+	for (i = 0; i < ctx->n_sheets && error == CSS_OK; i++)
+		error = css__share_add_sheet(ctx->share, ctx->sheets[i].sheet);
+	if (error != CSS_OK) {
+		css__share_destroy(ctx->share);
+		ctx->share = NULL;
+	}
+	ctx->share_media = *media;
+	memcpy(&ctx->share_unit_ctx, unit_ctx, sizeof(*unit_ctx));
+	return error;
+}
+
 /**
  * Select a style for the given node
  *
@@ -1283,7 +1073,12 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	css_select_state state;
 	css_hint *hints = NULL;
 	void *parent = NULL;
-	struct css_node_data *share;
+	struct css_node_data *parent_data = NULL;
+	css_share_group *group = NULL;
+#ifdef CHECK_STYLE_SHARING
+	css_computed_style *shared[CSS_PSEUDO_ELEMENT_COUNT] = { NULL };
+	static unsigned int good, bad, selected;
+#endif
 
 	if (ctx == NULL || node == NULL || result == NULL || handler == NULL ||
 	    handler->handler_version != CSS_SELECT_HANDLER_VERSION_1)
@@ -1310,27 +1105,47 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		state.node_data->flags |= CSS_NODE_FLAGS_HAS_INLINE_STYLE;
 	}
 
-	/* Check if we can share another node's style */
-	error = css_select_style__get_sharable_node_data(node, &state, &share);
-	if (error != CSS_OK) {
+	/* Another element may have been given the styles of this one */
+	error = css__ensure_share(ctx, media, unit_ctx);
+	if (error != CSS_OK)
 		goto cleanup;
-	} else if (share != NULL) {
-		css_computed_style **styles = share->partial.styles;
-		for (i = 0; i < CSS_PSEUDO_ELEMENT_COUNT; i++) {
-			state.results->styles[i] =
-					css__computed_style_ref(styles[i]);
-		}
-#ifdef DEBUG_STYLE_SHARING
-		printf("style:\t%s\tSHARED!\n",
-				lwc_string_data(state.element.name));
-#endif
-		goto complete;
+	if (parent != NULL) {
+		error = handler->get_libcss_node_data(pw, parent,
+				(void **) (void *) &parent_data);
+		if (error != CSS_OK)
+			goto cleanup;
 	}
-#ifdef DEBUG_STYLE_SHARING
-	printf("style:\t%s\tSELECTED\n", lwc_string_data(state.element.name));
+	error = css__share_find_group(ctx->share, &state, parent_data, &group);
+	if (error != CSS_OK)
+		goto cleanup;
+	if (nhints > 0 || inline_style != NULL)
+		group = NULL;
+	if (group != NULL) {
+		css_computed_style **styles;
+
+		error = css__share_find(ctx, ctx->share, group, &state,
+				parent_data,
+				&styles);
+		if (error != CSS_OK)
+			goto cleanup;
+#ifdef CHECK_STYLE_SHARING
+		if (styles != NULL) {
+			group = NULL;
+			memcpy(shared, styles, sizeof(shared));
+			styles = NULL;
+		}
 #endif
+		if (styles != NULL) {
+			for (i = 0; i < CSS_PSEUDO_ELEMENT_COUNT; i++)
+				state.results->styles[i] =
+						css__computed_style_ref(
+							styles[i]);
+			goto complete;
+		}
+	}
 
 	/* Not sharing; need to select. */
+	memset(state.props, 0, sizeof(state.props));
 	if (ctx->uses_revert ||
 			(inline_style != NULL && inline_style->uses_revert)) {
 		/* Need to track UA and USER origin styles for revert. */
@@ -1524,6 +1339,28 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		if (error != CSS_OK) {
 			goto cleanup;
 		}
+	}
+
+#ifdef CHECK_STYLE_SHARING
+	if (shared[CSS_PSEUDO_ELEMENT_NONE] == NULL)
+		selected++;
+	else if (memcmp(shared, state.results->styles, sizeof(shared)) == 0)
+		good++;
+	else {
+		bad++;
+		printf("STYLE SHARING WRONG: %s.%s\n",
+				lwc_string_data(state.element.name),
+				state.n_classes != 0 ? lwc_string_data(
+					state.classes[0]) : "");
+	}
+	if ((good + bad + selected) % 1000 == 0)
+		printf("STYLE SHARING: %u selected, %u shared, %u wrong\n",
+				selected, good, bad);
+#endif
+	if (group != NULL) {
+		error = css__share_keep(ctx->share, group, &state, parent_data);
+		if (error != CSS_OK)
+			goto cleanup;
 	}
 
 complete:
@@ -1741,25 +1578,15 @@ css_error css_select_results_from_node_data(const void *libcss_node_data,
 	return CSS_OK;
 }
 
-static css_error css__ensure_scopes(css_select_ctx *ctx)
+/* Exported function documented in public select.h header. */
+css_error css_select_ctx_forget_shared(css_select_ctx *ctx)
 {
-	css_error error = CSS_OK;
-	uint32_t i;
-
-	if (ctx->scopes != NULL)
-		return CSS_OK;
-
-	ctx->scopes = css__scope_map_create();
-	if (ctx->scopes == NULL)
-		return CSS_NOMEM;
-	for (i = 0; i < ctx->n_sheets && error == CSS_OK; i++)
-		error = css__scope_map_add_sheet(ctx->scopes,
-				ctx->sheets[i].sheet);
-	if (error != CSS_OK) {
-		css__scope_map_destroy(ctx->scopes);
-		ctx->scopes = NULL;
-	}
-	return error;
+	if (ctx == NULL)
+		return CSS_BADPARM;
+	if (ctx->share != NULL)
+		css__share_forget(ctx->share);
+	css__forget_composed();
+	return CSS_OK;
 }
 
 /* Exported function documented in public select.h header. */
@@ -2568,6 +2395,56 @@ css_error match_selector_chain(css_select_ctx *ctx,
 			state);
 }
 
+/** The outcome depends on what is beside a node; whether it matched or not */
+static css_error note_sibling_test(void *node, css_select_state *state,
+		css_combinator type)
+{
+	if (node == state->node && type == CSS_COMBINATOR_SIBLING) {
+		if (state->depends_on_previous == false) {
+			state->depends_on_previous = true;
+			return state->handler->sibling_node(state->pw, node,
+					&state->previous);
+		}
+	} else if (node == state->node || node == state->previous) {
+		state->depends_on_siblings = true;
+	} else {
+		state->depends_on_parent = true;
+	}
+	return CSS_OK;
+}
+
+/** The outcome depends on a pseudo class that is not part of a group's key */
+static void note_test(const void *node, css_select_state *state,
+		const css_selector_detail *detail, bool matched)
+{
+	uint32_t i;
+
+	if (node == state->previous) {
+		state->depends_on_siblings = true;
+		return;
+	}
+	if (node != state->node) {
+		state->depends_on_parent = true;
+		return;
+	}
+	if (state->n_tests > CSS_SHARE_MAX_TESTS)
+		return;
+	for (i = 0; i < state->n_tests; i++) {
+		const css_selector_detail *d = state->tests[i].detail;
+
+		if (d->qname.name == detail->qname.name &&
+				d->negate == detail->negate &&
+				memcmp(&d->value, &detail->value,
+						sizeof(d->value)) == 0)
+			return;
+	}
+	if (state->n_tests < CSS_SHARE_MAX_TESTS) {
+		state->tests[i].detail = detail;
+		state->tests[i].matched = matched;
+	}
+	state->n_tests++;
+}
+
 css_error match_named_combinator(css_select_ctx *ctx, css_combinator type,
 		const css_selector *selector, css_select_state *state,
 		void *node, void **next_node)
@@ -2594,25 +2471,23 @@ css_error match_named_combinator(css_select_ctx *ctx, css_combinator type,
 				return error;
 			break;
 		case CSS_COMBINATOR_SIBLING:
+			error = note_sibling_test(node, state, type);
+			if (error != CSS_OK)
+				return error;
 			error = state->handler->named_sibling_node(state->pw,
 					n, &selector->data.qname, &n);
 			if (error != CSS_OK)
 				return error;
-			if (node == state->node) {
-				state->node_data->flags |=
-						CSS_NODE_FLAGS_TAINT_SIBLING;
-			}
 			break;
 		case CSS_COMBINATOR_GENERIC_SIBLING:
+			error = note_sibling_test(node, state, type);
+			if (error != CSS_OK)
+				return error;
 			error = state->handler->named_generic_sibling_node(
 					state->pw, n, &selector->data.qname,
 					&n);
 			if (error != CSS_OK)
 				return error;
-			if (node == state->node) {
-				state->node_data->flags |=
-						CSS_NODE_FLAGS_TAINT_SIBLING;
-			}
 		case CSS_COMBINATOR_NONE:
 			break;
 		}
@@ -2640,18 +2515,6 @@ css_error match_named_combinator(css_select_ctx *ctx, css_combinator type,
 	*next_node = n;
 
 	return CSS_OK;
-}
-
-static inline void add_node_flags(const void *node,
-		const css_select_state *state, css_node_flags flags)
-{
-	/* If the node in question is the node we're selecting for then its
-	 * style has been tainted by particular rules that affect whether the
-	 * node's style can be shared.  We don't care whether the rule matched
-	 * or not, just that such a rule has been considered. */
-	if (node == state->node) {
-		state->node_data->flags |= flags;
-	}
 }
 
 css_error match_universal_combinator(css_select_ctx *ctx, css_combinator type,
@@ -2710,11 +2573,12 @@ css_error match_universal_combinator(css_select_ctx *ctx, css_combinator type,
 			break;
 		case CSS_COMBINATOR_SIBLING:
 		case CSS_COMBINATOR_GENERIC_SIBLING:
+			error = note_sibling_test(node, state, type);
+			if (error != CSS_OK)
+				return error;
 			error = state->handler->sibling_node(state->pw, n, &n);
 			if (error != CSS_OK)
 				return error;
-			add_node_flags(node, state,
-					CSS_NODE_FLAGS_TAINT_SIBLING);
 			break;
 		case CSS_COMBINATOR_NONE:
 			break;
@@ -2809,13 +2673,71 @@ static inline bool match_nth(int32_t a, int32_t b, int32_t count)
 	}
 }
 
+/* documented in select.h */
+css_error css__match_attribute(css_select_state *state, void *node,
+		const css_selector_detail *detail, bool *match)
+{
+	css_error error = CSS_OK;
+
+	switch (detail->type) {
+	case CSS_SELECTOR_ATTRIBUTE:
+		error = state->handler->node_has_attribute(state->pw, node,
+				&detail->qname, match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_EQUAL:
+		error = state->handler->node_has_attribute_equal(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_DASHMATCH:
+		error = state->handler->node_has_attribute_dashmatch(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_INCLUDES:
+		error = state->handler->node_has_attribute_includes(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_PREFIX:
+		error = state->handler->node_has_attribute_prefix(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_SUFFIX:
+		error = state->handler->node_has_attribute_suffix(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	case CSS_SELECTOR_ATTRIBUTE_SUBSTRING:
+		error = state->handler->node_has_attribute_substring(state->pw,
+				node, &detail->qname, detail->value.string,
+				match);
+		break;
+	}
+	return error;
+}
+
+/* documented in select.h */
+css_error css__test_again(css_select_ctx *ctx, css_select_state *state,
+		const css_selector_detail *detail, bool *match)
+{
+	css_pseudo_element pseudo;
+	const uint32_t n_tests = state->n_tests;
+	css_error error;
+
+	error = match_detail(ctx, state->node, detail, state, match, &pseudo);
+	state->n_tests = n_tests;
+	return error;
+}
+
 css_error match_detail(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element)
 {
 	bool is_root = false;
 	css_error error = CSS_OK;
-	css_node_flags flags = CSS_NODE_FLAGS_TAINT_PSEUDO_CLASS;
+	bool noted = false;	/* a test that note_test() has to know of */
 
 	switch (detail->type) {
 	case CSS_SELECTOR_ELEMENT:
@@ -2840,6 +2762,7 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 		if (error != CSS_OK)
 			return error;
 
+		noted = true;
 		if (is_root == false &&
 				detail->qname.name == ctx->str.first_child) {
 			int32_t num_before = 0;
@@ -2950,29 +2873,30 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 			}
 		} else if (detail->qname.name == ctx->str.root) {
 			*match = is_root;
+			noted = false;	/* a group is of one depth */
 		} else if (detail->qname.name == ctx->str.empty) {
 			error = state->handler->node_is_empty(state->pw,
 					node, match);
 		} else if (detail->qname.name == ctx->str.link) {
 			error = state->handler->node_is_link(state->pw,
 					node, match);
-			flags = CSS_NODE_FLAGS_NONE;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.visited) {
 			error = state->handler->node_is_visited(state->pw,
 					node, match);
-			flags = CSS_NODE_FLAGS_NONE;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.hover) {
 			error = state->handler->node_is_hover(state->pw,
 					node, match);
-			flags = CSS_NODE_FLAGS_NONE;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.active) {
 			error = state->handler->node_is_active(state->pw,
 					node, match);
-			flags = CSS_NODE_FLAGS_NONE;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.focus) {
 			error = state->handler->node_is_focus(state->pw,
 					node, match);
-			flags = CSS_NODE_FLAGS_NONE;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.target) {
 			error = state->handler->node_is_target(state->pw,
 					node, match);
@@ -2990,8 +2914,8 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 					node, match);
 		} else {
 			*match = false;
+			noted = false;
 		}
-		add_node_flags(node, state, flags);
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 		*match = true;
@@ -3007,52 +2931,17 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 		} else
 			*match = false;
 		break;
-	case CSS_SELECTOR_ATTRIBUTE:
-		error = state->handler->node_has_attribute(state->pw, node,
-				&detail->qname, match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_EQUAL:
-		error = state->handler->node_has_attribute_equal(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_DASHMATCH:
-		error = state->handler->node_has_attribute_dashmatch(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_INCLUDES:
-		error = state->handler->node_has_attribute_includes(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_PREFIX:
-		error = state->handler->node_has_attribute_prefix(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_SUFFIX:
-		error = state->handler->node_has_attribute_suffix(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
-		break;
-	case CSS_SELECTOR_ATTRIBUTE_SUBSTRING:
-		error = state->handler->node_has_attribute_substring(state->pw,
-				node, &detail->qname, detail->value.string,
-				match);
-		add_node_flags(node, state, CSS_NODE_FLAGS_TAINT_ATTRIBUTE);
+	default:
+		error = css__match_attribute(state, node, detail, match);
 		break;
 	}
 
 	/* Invert match, if the detail requests it */
 	if (error == CSS_OK && detail->negate != 0)
 		*match = !*match;
+
+	if (noted)
+		note_test(node, state, detail, *match);
 
 	return error;
 }
