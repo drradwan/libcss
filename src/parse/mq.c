@@ -1046,8 +1046,10 @@ static css_error mq_parse_media_query(lwc_string **strings,
 
 	consumeWhitespace(vector, ctx);
 
-	token = parserutils_vector_iterate(vector, ctx);
-	if (token != NULL) {
+	/* The end, or the next query of the list */
+	token = parserutils_vector_peek(vector, *ctx);
+	if (token != NULL && tokenIsChar(token, ',') == false) {
+		parserutils_vector_iterate(vector, ctx);
 		if (token->type != CSS_TOKEN_IDENT ||
 				lwc_string_caseless_isequal(token->idata,
 					strings[AND], &match) != lwc_error_ok ||
@@ -1119,10 +1121,27 @@ css_error css__mq_parse_media_list(lwc_string **strings,
 	token = parserutils_vector_peek(vector, *ctx);
 	while (token != NULL) {
 		css_mq_query *query = NULL;
+		int32_t start = *ctx;
 
 		error = mq_parse_media_query(strings, vector, ctx, &query);
 		if (error == CSS_INVALID) {
+			uint32_t depth = 0;
+
 			error = css__mq_parse__create_not_all(&query);
+
+			/* The next one begins after a comma outside brackets */
+			*ctx = start;
+			while ((token = parserutils_vector_peek(vector,
+					*ctx)) != NULL) {
+				if (depth == 0 && tokenIsChar(token, ','))
+					break;
+				if (token->type == CSS_TOKEN_FUNCTION ||
+						tokenIsChar(token, '('))
+					depth++;
+				else if (depth > 0 && tokenIsChar(token, ')'))
+					depth--;
+				parserutils_vector_iterate(vector, ctx);
+			}
 		}
 
 		if (error != CSS_OK) {
