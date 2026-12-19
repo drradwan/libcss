@@ -483,14 +483,15 @@ static bool parse_rgb(
 			if (valid == CSS_TOKEN_NUMBER) {
 				if (i == 3) {
 					/* alpha channel */
-					intval = FIXTOINT(FMUL(num, F_255));
+					intval = FIXTOINT(FADD(
+						FMUL(num, F_255), F_0_5));
 				} else {
 					/* colour channels */
 					intval = FIXTOINT(num);
 				}
 			} else {
-				intval = FIXTOINT(
-					FDIV(FMUL(num, F_255), F_100));
+				intval = FIXTOINT(FADD(F_0_5,
+					FDIV(FMUL(num, F_255), F_100)));
 			}
 
 			if (intval > 255) {
@@ -711,9 +712,11 @@ static bool parse_hsl(
 		}
 
 		if (token->type == CSS_TOKEN_NUMBER) {
-			alpha = FIXTOINT(FMUL(alpha, F_255));
+			alpha = FIXTOINT(FADD(FMUL(alpha, F_255),
+					F_0_5));
 		} else {
-			alpha = FIXTOINT(FDIV(FMUL(alpha, F_255), F_100));
+			alpha = FIXTOINT(FADD(FDIV(FMUL(alpha, F_255),
+					F_100), F_0_5));
 		}
 
 		consumeWhitespace(vector, ctx);
@@ -891,9 +894,11 @@ static bool parse_hwb(
 		}
 
 		if (token->type == CSS_TOKEN_NUMBER) {
-			alpha = FIXTOINT(FMUL(alpha, F_255));
+			alpha = FIXTOINT(FADD(FMUL(alpha, F_255),
+					F_0_5));
 		} else {
-			alpha = FIXTOINT(FDIV(FMUL(alpha, F_255), F_100));
+			alpha = FIXTOINT(FADD(FDIV(FMUL(alpha, F_255),
+					F_100), F_0_5));
 		}
 
 		consumeWhitespace(vector, ctx);

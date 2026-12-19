@@ -30,7 +30,7 @@
 #errors
 #expected
 | 1 *
-|   0x02000018 0x7fff0000
+|   0x02000018 0x80ff0000
 #reset
 
 #data
@@ -38,7 +38,7 @@
 #errors
 #expected
 | 1 *
-|   0x02000018 0x7fff0000
+|   0x02000018 0x80ff0000
 #reset
 
 #data
@@ -46,7 +46,7 @@
 #errors
 #expected
 | 1 *
-|   0x02000018 0x7fff0000
+|   0x02000018 0x80ff0000
 #reset
 
 #data
@@ -54,7 +54,7 @@
 #errors
 #expected
 | 1 *
-|   0x02000018 0x7fff0000
+|   0x02000018 0x80ff0000
 #reset
 
 #data
@@ -62,7 +62,7 @@
 #errors
 #expected
 | 1 *
-|   0x02000018 0x7fff0000
+|   0x02000018 0x80ff0000
 #reset
 
 #data
