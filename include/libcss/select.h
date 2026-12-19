@@ -42,7 +42,26 @@ typedef struct css_select_results {
 	 * the corresponding pointer will be set to NULL
 	 */
 	css_computed_style *styles[CSS_PSEUDO_ELEMENT_COUNT];
+
+	/** Owners beside the first, see css_select_results_ref() */
+	uint32_t count;
 } css_select_results;
+
+/** What a name in a selector can be the name of */
+typedef enum css_select_name_type {
+	CSS_NAME_CLASS,
+	CSS_NAME_ID,
+	CSS_NAME_ATTRIBUTE,
+	CSS_NAME_PSEUDO_CLASS	/**< e.g. "checked" */
+} css_select_name_type;
+
+/** Where the elements are whose style a name on an element can affect */
+enum css_select_scope {
+	CSS_SCOPE_SELF        = 1 << 0,
+	CSS_SCOPE_DESCENDANTS = 1 << 1,
+	/** The siblings after it, and their descendants */
+	CSS_SCOPE_SIBLINGS    = 1 << 2
+};
 
 typedef enum css_select_handler_version {
 	CSS_SELECT_HANDLER_VERSION_1 = 1
@@ -243,7 +262,56 @@ css_error css_select_matches(css_select_ctx *ctx, void *node,
 		const css_unit_ctx *unit_ctx,
 		const css_media *media, css_select_handler *handler, void *pw,
 		bool *match);
+
+/**
+ * Tell whether the sheets of a context have a say in the style of an element
+ *
+ * Like css_select_matches(), but a selector for a pseudo-element of it counts.
+ * With a context of one sheet this finds the elements to select again when
+ * that sheet comes or goes.
+ */
+css_error css_select_styles_node(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool *styles);
+
 css_error css_select_results_destroy(css_select_results *results);
+
+/** Another owner for results, who destroys them too */
+css_select_results *css_select_results_ref(css_select_results *results);
+
+/**
+ * Get the results css_select_style() had for a node last
+ *
+ * \param[in]  libcss_node_data  What the client keeps for libcss
+ * \param[out] results           New results, yet to be composed; NULL if the
+ *                               data holds none
+ * \return CSS_OK on success, appropriate error otherwise
+ */
+css_error css_select_results_from_node_data(const void *libcss_node_data,
+		css_select_results **results);
+
+/**
+ * Find out whose style can depend on a name an element has or has not
+ *
+ * All rules count, also those for other media. Names are compared without
+ * regard to case.
+ *
+ * \param[in]  ctx    Selection context
+ * \param[in]  type   Kind of the name
+ * \param[in]  name   The name
+ * \param[out] scope  Updated with bits of css_select_scope, 0 if no
+ *                    selector has the name
+ * \return CSS_OK on success, appropriate error otherwise
+ */
+css_error css_select_ctx_name_scope(css_select_ctx *ctx,
+		css_select_name_type type, lwc_string *name, uint32_t *scope);
+
+/**
+ * Find out whether a selector can depend on what comes before an element
+ * among its siblings
+ */
+css_error css_select_ctx_order_matters(css_select_ctx *ctx, bool *matters);
 
 /**
  * Tell whether a media query list matches, as for an @media rule

@@ -24,6 +24,7 @@
 #include "select/mq.h"
 #include "select/propset.h"
 #include "select/font_face.h"
+#include "select/scope.h"
 #include "select/select.h"
 #include "select/strings.h"
 #include "select/unit.h"
@@ -63,6 +64,9 @@ struct css_select_ctx {
 
 	/* Interned default style */
 	css_computed_style *default_style;
+
+	/* Names in the selectors, made when first asked for */
+	css_scope_map *scopes;
 };
 
 /**
@@ -126,6 +130,10 @@ static css_error match_detail(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element);
 static css_error cascade_style(const css_style *style, css_select_state *state);
+static css_error css__select_matches(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool pseudo, bool *match);
 
 static css_error select_font_faces_from_sheet(
 		const css_stylesheet *sheet,
@@ -292,6 +300,7 @@ css_error css_select_ctx_destroy(css_select_ctx *ctx)
 	}
 
 	css_calculator_unref(ctx->calc);
+	css__scope_map_destroy(ctx->scopes);
 
 	free(ctx);
 
@@ -380,6 +389,9 @@ css_error css_select_ctx_insert_sheet(css_select_ctx *ctx,
 
 	ctx->uses_revert |= sheet->uses_revert;
 
+	css__scope_map_destroy(ctx->scopes);
+	ctx->scopes = NULL;
+
 	ctx->n_sheets++;
 
 	return CSS_OK;
@@ -409,6 +421,8 @@ css_error css_select_ctx_remove_sheet(css_select_ctx *ctx,
 		return CSS_INVALID;
 
 	css__mq_query_destroy(ctx->sheets[index].media);
+	css__scope_map_destroy(ctx->scopes);
+	ctx->scopes = NULL;
 
 	ctx->n_sheets--;
 
@@ -764,7 +778,8 @@ static css_error css_select_style__get_sharable_node_data_for_candidate(
 	 * Hideous casting to avoid warnings on all platforms we build for. */
 	error = state->handler->get_libcss_node_data(state->pw,
 			share_candidate_node, (void **) (void *) &node_data);
-	if (error != CSS_OK || node_data == NULL) {
+	if (error != CSS_OK || node_data == NULL || node_data->
+			partial.styles[CSS_PSEUDO_ELEMENT_NONE] == NULL) {
 #ifdef DEBUG_STYLE_SHARING
 		printf("      \t%s\tno share: no candidate node data\n",
 				lwc_string_data(state->element.name));
@@ -1557,6 +1572,30 @@ css_error css_select_matches(css_select_ctx *ctx, void *node,
 		const css_media *media, css_select_handler *handler, void *pw,
 		bool *match)
 {
+	return css__select_matches(ctx, node, unit_ctx, media, handler, pw,
+			false, match);
+}
+
+/* Exported function documented in libcss/select.h */
+css_error css_select_styles_node(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool *styles)
+{
+	return css__select_matches(ctx, node, unit_ctx, media, handler, pw,
+			true, styles);
+}
+
+/**
+ * Walk the sheets for a selector that matches
+ *
+ * \param pseudo  Whether one for a pseudo-element of the node counts
+ */
+static css_error css__select_matches(css_select_ctx *ctx, void *node,
+		const css_unit_ctx *unit_ctx,
+		const css_media *media, css_select_handler *handler, void *pw,
+		bool pseudo, bool *match)
+{
 	css_select_state state;
 	css_error error;
 	uint32_t i;
@@ -1577,6 +1616,7 @@ css_error css_select_matches(css_select_ctx *ctx, void *node,
 	memset(saturated, 0xff, sizeof(saturated));
 	state.node_data->bloom = saturated;
 	state.match_only = true;
+	state.match_pseudo = pseudo;
 
 	for (i = 0; i < ctx->n_sheets && state.matched == false; i++) {
 		const css_select_sheet s = ctx->sheets[i];
@@ -1656,6 +1696,11 @@ css_error css_select_results_destroy(css_select_results *results)
 	if (results == NULL)
 		return CSS_BADPARM;
 
+	if (results->count > 0) {
+		results->count--;
+		return CSS_OK;
+	}
+
 	for (i = 0; i < CSS_PSEUDO_ELEMENT_COUNT; i++) {
 		if (results->styles[i] != NULL)
 			css_computed_style_destroy(results->styles[i]);
@@ -1664,6 +1709,86 @@ css_error css_select_results_destroy(css_select_results *results)
 	free(results);
 
 	return CSS_OK;
+}
+
+/* Exported function documented in public select.h header. */
+css_select_results *css_select_results_ref(css_select_results *results)
+{
+	results->count++;
+	return results;
+}
+
+/* Exported function documented in public select.h header. */
+css_error css_select_results_from_node_data(const void *libcss_node_data,
+		css_select_results **results)
+{
+	const struct css_node_data *node_data = libcss_node_data;
+	uint32_t i;
+
+	if (results == NULL)
+		return CSS_BADPARM;
+	*results = NULL;
+	if (node_data == NULL || node_data->partial.styles[
+			CSS_PSEUDO_ELEMENT_NONE] == NULL)
+		return CSS_OK;
+
+	*results = calloc(1, sizeof(css_select_results));
+	if (*results == NULL)
+		return CSS_NOMEM;
+	for (i = 0; i < CSS_PSEUDO_ELEMENT_COUNT; i++)
+		(*results)->styles[i] = css__computed_style_ref(
+				node_data->partial.styles[i]);
+	return CSS_OK;
+}
+
+static css_error css__ensure_scopes(css_select_ctx *ctx)
+{
+	css_error error = CSS_OK;
+	uint32_t i;
+
+	if (ctx->scopes != NULL)
+		return CSS_OK;
+
+	ctx->scopes = css__scope_map_create();
+	if (ctx->scopes == NULL)
+		return CSS_NOMEM;
+	for (i = 0; i < ctx->n_sheets && error == CSS_OK; i++)
+		error = css__scope_map_add_sheet(ctx->scopes,
+				ctx->sheets[i].sheet);
+	if (error != CSS_OK) {
+		css__scope_map_destroy(ctx->scopes);
+		ctx->scopes = NULL;
+	}
+	return error;
+}
+
+/* Exported function documented in public select.h header. */
+css_error css_select_ctx_name_scope(css_select_ctx *ctx,
+		css_select_name_type type, lwc_string *name, uint32_t *scope)
+{
+	css_error error;
+
+	if (ctx == NULL || name == NULL || scope == NULL)
+		return CSS_BADPARM;
+
+	error = css__ensure_scopes(ctx);
+	if (error == CSS_OK)
+		*scope = css__scope_map_find(ctx->scopes, type, name);
+	return error;
+}
+
+/* Exported function documented in public select.h header. */
+css_error css_select_ctx_order_matters(css_select_ctx *ctx, bool *matters)
+{
+	css_error error;
+
+	if (ctx == NULL || matters == NULL)
+		return CSS_BADPARM;
+
+	error = css__ensure_scopes(ctx);
+	if (error == CSS_OK)
+		*matters = css__scope_map_order_matters(ctx->scopes);
+	return error;
 }
 
 /**
@@ -2420,7 +2545,8 @@ css_error match_selector_chain(css_select_ctx *ctx,
 		return CSS_OK;
 
 	if (state->match_only) {
-		state->matched |= (pseudo == CSS_PSEUDO_ELEMENT_NONE);
+		state->matched |= state->match_pseudo ||
+				(pseudo == CSS_PSEUDO_ELEMENT_NONE);
 		return CSS_OK;
 	}
 
