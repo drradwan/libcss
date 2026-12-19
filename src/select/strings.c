@@ -195,6 +195,36 @@ css_error css_select_strings_intern(css_select_strings *str)
 	if (error != lwc_error_ok)
 		return css_error_from_lwc_error(error);
 
+	error = lwc_intern_string(
+			"color", SLEN("color"),
+			&str->color);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
+			"color-index", SLEN("color-index"),
+			&str->color_index);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
+			"monochrome", SLEN("monochrome"),
+			&str->monochrome);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
+			"grid", SLEN("grid"),
+			&str->grid);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
+			"orientation", SLEN("orientation"),
+			&str->orientation);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
 	return CSS_OK;
 }
 
@@ -231,4 +261,9 @@ void css_select_strings_unref(css_select_strings *str)
 	lwc_string_unref(str->width);
 	lwc_string_unref(str->height);
 	lwc_string_unref(str->prefers_color_scheme);
+	lwc_string_unref(str->color);
+	lwc_string_unref(str->color_index);
+	lwc_string_unref(str->monochrome);
+	lwc_string_unref(str->grid);
+	lwc_string_unref(str->orientation);
 }

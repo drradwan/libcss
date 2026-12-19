@@ -43,6 +43,11 @@ typedef struct {
 	lwc_string *width;
 	lwc_string *height;
 	lwc_string *prefers_color_scheme;
+	lwc_string *color;
+	lwc_string *color_index;
+	lwc_string *monochrome;
+	lwc_string *grid;
+	lwc_string *orientation;
 } css_select_strings;
 
 css_error css_select_strings_intern(css_select_strings *str);
