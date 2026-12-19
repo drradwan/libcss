@@ -23,7 +23,7 @@
 #include "parse/mq.h"
 #include "select/hash.h"
 
-typedef struct css_rule css_rule;
+#include <libcss/om.h>
 typedef struct css_selector css_selector;
 
 typedef struct css_style {

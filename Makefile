@@ -61,6 +61,7 @@ INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/fpmath.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/functypes.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/hint.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/libcss.h
+INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/om.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/properties.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/select.h
 INSTALL_ITEMS := $(INSTALL_ITEMS) $(I):include/libcss/stylesheet.h

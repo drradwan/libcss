@@ -6,6 +6,6 @@
 # Released under the MIT License (see COPYING file)
 
 # Sources
-DIR_SOURCES := stylesheet.c
+DIR_SOURCES := om.c stylesheet.c
 
 include $(NSBUILD)/Makefile.subdir

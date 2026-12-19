@@ -14,6 +14,7 @@ select		Automated selection engine tests			select
 select2		Automated selection engine tests (resolved units)	select2
 fontface		Font face enumeration and lookup tests			fontface
 scope		Whose style a name in a selector can affect
+om		Styles and rules as text
 fpmath		Sums of fixed point numbers
 
 # Regression tests
