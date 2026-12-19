@@ -876,8 +876,13 @@ css_error _remove_from_chain(css_selector_hash *ctx, hash_entry *head,
 
 	if (prev == NULL) {
 		if (search->next != NULL) {
-			head->sel = search->next->sel;
-			head->next = search->next->next;
+			/* The head is in the array of slots, so the next entry
+			 * moves there, with its bloom filter */
+			search = head->next;
+			*head = *search;
+			free(search);
+
+			ctx->hash_size -= sizeof(hash_entry);
 		} else {
 			head->sel = NULL;
 			head->next = NULL;
