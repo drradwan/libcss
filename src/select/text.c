@@ -21,6 +21,7 @@
 #include "bytecode/bytecode.h"
 #include "select/calc.h"
 #include "select/computed.h"
+#include "select/grid.h"
 #include "select/propget.h"
 #include "select/unit.h"
 #include "select/helpers.h"
@@ -213,11 +214,9 @@ LENGTH(row_gap) LENGTH(text_indent) LENGTH(vertical_align) LENGTH(width)
 LENGTH(word_spacing)
 
 /** An expression, which is kept in postfix notation */
-static void write_calc(textbuf *b, const css_computed_style *style,
-		lwc_string *expr, const css_unit_ctx *unit_ctx)
+void css__calc_text(textbuf *b, const css_computed_style *style,
+		const css_code_t *code, const css_unit_ctx *unit_ctx)
 {
-	const css_code_t *code = (const css_code_t *) (const void *)
-			lwc_string_data(expr);
 	textbuf stack[16];
 	size_t depth = 0, i;
 
@@ -287,7 +286,9 @@ static void write_length(textbuf *b, const css_computed_style *style,
 		if (unit_ctx == NULL || css_calculator_calculate(style->calc,
 				unit_ctx, -1, length.calc, style, &unit, &n) !=
 				CSS_OK)
-			write_calc(b, style, length.calc, unit_ctx);
+			css__calc_text(b, style, (const css_code_t *)
+					(const void *) lwc_string_data(
+					length.calc), unit_ctx);
 		else
 			css__text_length(b, n, unit);
 		return;
@@ -771,6 +772,74 @@ static void write_aspect_ratio(textbuf *b, const css_computed_style *style,
 	}
 }
 
+/** Write "none", "auto", or the value the writer is given */
+static void write_grid_tracks(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, uint8_t type, lwc_string *value,
+		const char *initial)
+{
+	if (type == CSS_GRID_SET)
+		css__grid_text(b, style, value, unit_ctx);
+	else if (type == CSS_GRID_INITIAL)
+		css__text_str(b, initial);
+}
+
+static void write_grid_line(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, uint8_t type, lwc_string *value,
+		const char *initial)
+{
+	(void) style;
+	(void) unit_ctx;
+	if (type == CSS_GRID_SET)
+		css__text_add(b, lwc_string_data(value),
+				lwc_string_length(value));
+	else if (type == CSS_GRID_INITIAL)
+		css__text_str(b, initial);
+}
+
+static void write_grid_areas(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, uint8_t type, lwc_string *value,
+		const char *initial)
+{
+	const char *text, *end;
+
+	(void) style;
+	(void) unit_ctx;
+	if (type == CSS_GRID_INITIAL)
+		css__text_str(b, initial);
+	if (type != CSS_GRID_SET)
+		return;
+	text = lwc_string_data(value);
+	end = text + lwc_string_length(value);
+	while (text < end) {
+		const char *row_end = memchr(text, '\n', end - text);
+
+		css__text_str(b, text == lwc_string_data(value) ? "\"" :
+				" \"");
+		css__text_add(b, text, row_end - text);
+		css__text_str(b, "\"");
+		text = row_end + 1;
+	}
+}
+
+#define GRID(name, how, initial) \
+	static void write_##name(textbuf *b, const css_computed_style *style, \
+			const css_unit_ctx *unit_ctx) \
+	{ \
+		lwc_string *value = NULL; \
+		uint8_t type = get_##name(style, &value); \
+	\
+		write_grid_##how(b, style, unit_ctx, type, value, initial); \
+	}
+GRID(grid_template_columns, tracks, "none")
+GRID(grid_template_rows, tracks, "none")
+GRID(grid_template_areas, areas, "none")
+GRID(grid_auto_columns, tracks, "auto")
+GRID(grid_auto_rows, tracks, "auto")
+GRID(grid_row_start, line, "auto")
+GRID(grid_row_end, line, "auto")
+GRID(grid_column_start, line, "auto")
+GRID(grid_column_end, line, "auto")
+
 /* ── The table of properties ───────────────────────────────────────────── */
 
 enum kind { KEYWORD, NUMBER, INTEGER, COLOR, LENGTH_OR, OWN };
@@ -889,9 +958,34 @@ static const struct property {
 	K(FONT_STYLE, "font-style", font_style, "normal|italic|oblique"),
 	K(FONT_VARIANT, "font-variant", font_variant, "normal|small-caps"),
 	O(FONT_WEIGHT, "font-weight", font_weight),
+	O(GRID_TEMPLATE_COLUMNS, "grid-template-columns",
+		grid_template_columns),
+	O(GRID_TEMPLATE_ROWS, "grid-template-rows",
+		grid_template_rows),
+	O(GRID_TEMPLATE_AREAS, "grid-template-areas",
+		grid_template_areas),
+	O(GRID_AUTO_COLUMNS, "grid-auto-columns",
+		grid_auto_columns),
+	O(GRID_AUTO_ROWS, "grid-auto-rows",
+		grid_auto_rows),
+	O(GRID_ROW_START, "grid-row-start",
+		grid_row_start),
+	O(GRID_ROW_END, "grid-row-end",
+		grid_row_end),
+	O(GRID_COLUMN_START, "grid-column-start",
+		grid_column_start),
+	O(GRID_COLUMN_END, "grid-column-end",
+		grid_column_end),
+	K(GRID_AUTO_FLOW, "grid-auto-flow", grid_auto_flow,
+		"row|column|row dense|column dense"),
 	L(HEIGHT, "height", height, "#|auto"),
 	K(JUSTIFY_CONTENT, "justify-content", justify_content, "flex-start|"
-		"flex-end|center|space-between|space-around|space-evenly"),
+		"flex-end|center|space-between|space-around|space-evenly|"
+		"normal"),
+	K(JUSTIFY_ITEMS, "justify-items", justify_items,
+		"stretch|flex-start|flex-end|center|baseline"),
+	K(JUSTIFY_SELF, "justify-self", justify_self,
+		"stretch|flex-start|flex-end|center|baseline|auto"),
 	L(LEFT, "left", left, "#|auto"),
 	L(LETTER_SPACING, "letter-spacing", letter_spacing, "#|normal"),
 	O(LINE_HEIGHT, "line-height", line_height),
@@ -1088,6 +1182,8 @@ enum join {
 	ALL_SAME,	/**< one for each side of a border, if they are alike */
 	LIST,		/**< one after the other */
 	ONE_OR_TWO,	/**< the second only if it differs */
+	SLASH,		/**< with slashes between them */
+	TEMPLATE,	/**< rows / columns, if the rest is as it was at first */
 	FONT,
 	BACKGROUND
 };
@@ -1114,6 +1210,13 @@ static const struct shorthand {
 		CSS_PROP_FONT_STYLE, CSS_PROP_FONT_VARIANT,
 		CSS_PROP_FONT_WEIGHT, CSS_PROP_FONT_SIZE,
 		CSS_PROP_LINE_HEIGHT, CSS_PROP_FONT_FAMILY } },
+	{ "grid", TEMPLATE, 6, { CSS_PROP_GRID_TEMPLATE_ROWS,
+		CSS_PROP_GRID_TEMPLATE_COLUMNS, CSS_PROP_GRID_TEMPLATE_AREAS,
+		CSS_PROP_GRID_AUTO_ROWS, CSS_PROP_GRID_AUTO_COLUMNS,
+		CSS_PROP_GRID_AUTO_FLOW } },
+	{ "grid-area", SLASH, 4, {
+		CSS_PROP_GRID_ROW_START, CSS_PROP_GRID_COLUMN_START,
+		CSS_PROP_GRID_ROW_END, CSS_PROP_GRID_COLUMN_END } },
 	{ "margin", SIDES, 4, { CSS_PROP_MARGIN_TOP, CSS_PROP_MARGIN_RIGHT,
 		CSS_PROP_MARGIN_BOTTOM, CSS_PROP_MARGIN_LEFT } },
 	{ "padding", SIDES, 4, { CSS_PROP_PADDING_TOP, CSS_PROP_PADDING_RIGHT,
@@ -1135,6 +1238,9 @@ static const struct shorthand {
 		CSS_PROP_BORDER_BOTTOM_STYLE, CSS_PROP_BORDER_BOTTOM_COLOR } },
 	{ "border-left", LIST, 3, { CSS_PROP_BORDER_LEFT_WIDTH,
 		CSS_PROP_BORDER_LEFT_STYLE, CSS_PROP_BORDER_LEFT_COLOR } },
+	{ "grid-template", TEMPLATE, 3, { CSS_PROP_GRID_TEMPLATE_ROWS,
+		CSS_PROP_GRID_TEMPLATE_COLUMNS,
+		CSS_PROP_GRID_TEMPLATE_AREAS } },
 	{ "outline", LIST, 3, { CSS_PROP_OUTLINE_COLOR,
 		CSS_PROP_OUTLINE_STYLE, CSS_PROP_OUTLINE_WIDTH } },
 	{ "list-style", LIST, 3, { CSS_PROP_LIST_STYLE_POSITION,
@@ -1149,7 +1255,17 @@ static const struct shorthand {
 		CSS_PROP_FLEX_WRAP } },
 	{ "overflow", ONE_OR_TWO, 2, { CSS_PROP_OVERFLOW_X,
 		CSS_PROP_OVERFLOW_Y } },
-	{ "gap", ONE_OR_TWO, 2, { CSS_PROP_ROW_GAP, CSS_PROP_COLUMN_GAP } }
+	{ "gap", ONE_OR_TWO, 2, { CSS_PROP_ROW_GAP, CSS_PROP_COLUMN_GAP } },
+	{ "grid-row", SLASH, 2, { CSS_PROP_GRID_ROW_START,
+		CSS_PROP_GRID_ROW_END } },
+	{ "grid-column", SLASH, 2, { CSS_PROP_GRID_COLUMN_START,
+		CSS_PROP_GRID_COLUMN_END } },
+	{ "place-content", ONE_OR_TWO, 2, { CSS_PROP_ALIGN_CONTENT,
+		CSS_PROP_JUSTIFY_CONTENT } },
+	{ "place-items", ONE_OR_TWO, 2, { CSS_PROP_ALIGN_ITEMS,
+		CSS_PROP_JUSTIFY_ITEMS } },
+	{ "place-self", ONE_OR_TWO, 2, { CSS_PROP_ALIGN_SELF,
+		CSS_PROP_JUSTIFY_SELF } }
 };
 
 /* Exported function documented in libcss/om.h */
@@ -1272,6 +1388,29 @@ char *css_shorthand_text(uint32_t property, const char * const *values)
 			if (i > 0)
 				css__text_str(&b, " ");
 			css__text_str(&b, values[i]);
+		}
+		break;
+	case SLASH:
+		/* Those at the end that are "auto" go without saying */
+		for (n = s->n; n > 1 && strcmp(values[n - 1], "auto") == 0;)
+			n--;
+		for (i = 0; i < n; i++) {
+			if (i > 0)
+				css__text_str(&b, " / ");
+			css__text_str(&b, values[i]);
+		}
+		break;
+	case TEMPLATE:
+		if (strcmp(values[2], "none") != 0 || (s->n == 6 &&
+				(strcmp(values[3], "auto") != 0 ||
+				strcmp(values[4], "auto") != 0 ||
+				strcmp(values[5], "row") != 0)))
+			return NULL;
+		css__text_str(&b, values[0]);
+		if (strcmp(values[0], "none") != 0 ||
+				strcmp(values[1], "none") != 0) {
+			css__text_str(&b, " / ");
+			css__text_str(&b, values[1]);
 		}
 		break;
 	case FONT:

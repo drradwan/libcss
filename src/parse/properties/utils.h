@@ -252,4 +252,15 @@ css_error css__parse_calc(css_language *c,
 		css_style *result,
 		css_code_t OPV,
 		uint32_t unit);
+
+/**
+ * Parse the rest of a calc() behind its name
+ *
+ * \param[in] property  The property whose units are allowed
+ * \param[in] result    The words of the expression are added to this
+ */
+css_error css__parse_calc_words(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int32_t *ctx,
+		parserutils_buffer *result);
 #endif

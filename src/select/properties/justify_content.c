@@ -41,6 +41,9 @@ css_error css__cascade_justify_content(uint32_t opv, css_style *style,
 		case JUSTIFY_CONTENT_SPACE_EVENLY:
 			value = CSS_JUSTIFY_CONTENT_SPACE_EVENLY;
 			break;
+		case JUSTIFY_CONTENT_NORMAL:
+			value = CSS_JUSTIFY_CONTENT_NORMAL;
+			break;
 		}
 	}
 
@@ -61,7 +64,7 @@ css_error css__set_justify_content_from_hint(const css_hint *hint,
 css_error css__initial_justify_content(css_select_state *state)
 {
 	return set_justify_content(state->computed,
-			CSS_JUSTIFY_CONTENT_FLEX_START);
+			CSS_JUSTIFY_CONTENT_NORMAL);
 }
 
 css_error css__copy_justify_content(

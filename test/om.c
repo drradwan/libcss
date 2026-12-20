@@ -101,6 +101,54 @@ static const char * const styles[][2] = {
 	{ "text-decoration:underline overline;text-shadow:1px 2px 3px red",
 		"text-decoration:underline overline;"
 		"text-shadow:rgb(255, 0, 0) 1px 2px 3px;" },
+	{ "grid-template-columns:100px 1fr  minmax(0,2fr) auto",
+		"grid-template-columns:100px 1fr minmax(0px, 2fr) auto;" },
+	{ "grid-template-columns:repeat(2,[a b] 1em 5%)[c]",
+		"grid-template-columns:[a b] 1em 5% [a b] 1em 5% [c];" },
+	{ "grid-template-rows:repeat(auto-fill,minmax(10px,1fr)) 20px",
+		"grid-template-rows:repeat(auto-fill, minmax(10px, 1fr)) "
+		"20px;" },
+	{ "grid-template-rows:fit-content(10%) calc(50% - 2px) min-content",
+		"grid-template-rows:fit-content(10%) calc(50% - 2px) "
+		"min-content;" },
+	{ "grid-template-areas:'a  a b' \"..  ... b\"",
+		"grid-template-areas:\"a a b\" \". . b\";" },
+	{ "grid-area:1/a/span 2", "grid-row-start:1;grid-column-start:a;"
+		"grid-row-end:span 2;grid-column-end:a;" },
+	{ "grid-row:2 x/-1 !important",
+		"grid-row-start:2 x!;grid-row-end:-1!;" },
+	{ "grid-column:inherit",
+		"grid-column-start:inherit;grid-column-end:inherit;" },
+	{ "grid-auto-flow:dense column;grid-auto-rows:10px 1fr",
+		"grid-auto-flow:column dense;grid-auto-rows:10px 1fr;" },
+	{ "grid-template:[x] 'a b' 10px 'c b' / 1fr 2fr",
+		"grid-template-rows:[x] 10px auto;"
+		"grid-template-columns:1fr 2fr;"
+		"grid-template-areas:\"a b\" \"c b\";" },
+	{ "place-items:center;place-content:start space-between",
+		"align-items:center;justify-items:center;"
+		"align-content:flex-start;justify-content:space-between;" },
+	/* None of these may take the place of the first */
+	{ "grid-template-columns:none;grid-template-columns:1fr -1px;"
+		"grid-template-columns:repeat(0,1px);"
+		"grid-template-columns:repeat(auto-fill,1fr);"
+		"grid-template-columns:repeat(auto-fit,1px)"
+		" repeat(auto-fit,1px);"
+		"grid-template-columns:minmax(1fr,1px);"
+		"grid-template-columns:repeat(9999,repeat(9999,1px));"
+		"grid-template-columns:repeat(999999999,1px);"
+		"grid-template-columns:[span] 1px;"
+		"grid-template-columns:[a 1px;grid-template-columns:minmax(1px;"
+		"grid-template-columns:1px / 2px;grid-template-columns:5;"
+		"grid-template-columns:", "grid-template-columns:none;" },
+	{ "grid-template-areas:none;grid-template-areas:'a' 'b b';"
+		"grid-template-areas:'a b a';grid-template-areas:'a b' 'b a';"
+		"grid-template-areas:'a a' 'a b';grid-template-areas:'';"
+		"grid-template-areas:", "grid-template-areas:none;" },
+	{ "grid-row-start:auto;grid-row-start:0;grid-row-start:span -1;"
+		"grid-row-start:1.5;grid-row-start:a b;grid-row-start:span;"
+		"grid-row-start:1/2;grid-row-start:",
+		"grid-row-start:auto;" },
 	{ "nonsense:1px;width:red", "" }
 };
 

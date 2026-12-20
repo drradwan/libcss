@@ -198,9 +198,19 @@ css_error css_calculator_calculate(css_calculator *calc,
 				   const css_computed_style *style,
 				   css_unit *unit_out, css_fixed *value_out)
 {
-	css_error ret = CSS_OK;
 	/* Alignment note: lwc string data is always very well aligned */
-	css_code_t *codeptr = (css_code_t *)(void *)lwc_string_data(expr);
+	return css__calculate(calc, unit_ctx, available,
+			      (const css_code_t *)(void *)lwc_string_data(expr),
+			      style, unit_out, value_out);
+}
+
+/* Documented in calc.h */
+css_error css__calculate(css_calculator *calc, const css_unit_ctx *unit_ctx,
+			 int32_t available, const css_code_t *codeptr,
+			 const css_computed_style *style, css_unit *unit_out,
+			 css_fixed *value_out)
+{
+	css_error ret = CSS_OK;
 
 	/* Reset the stack before we begin, just in case */
 	calc->stack_ptr = 0;

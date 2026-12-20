@@ -2048,6 +2048,28 @@ css__parse_calc_sum(css_language *c,
 }
 
 /* Documented in utils.h */
+css_error css__parse_calc_words(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int32_t *ctx,
+		parserutils_buffer *result)
+{
+	static const css_code_t finish = CALC_FINISH;
+	css_error error;
+
+	consumeWhitespace(vector, ctx);
+	if (parserutils_vector_peek(vector, *ctx) == NULL)
+		return CSS_INVALID;
+	error = css__parse_calc_sum(c, property, vector, ctx, result);
+	if (error != CSS_OK)
+		return error;
+	consumeWhitespace(vector, ctx);
+	if (tokenIsChar(parserutils_vector_iterate(vector, ctx), ')') == false)
+		return CSS_INVALID;
+	return css_error_from_parserutils_error(parserutils_buffer_append(
+			result, (const uint8_t *) &finish, sizeof(finish)));
+}
+
+/* Documented in utils.h */
 css_error css__parse_calc(css_language *c,
 		const parserutils_vector *vector, int *ctx,
 		css_style *result,

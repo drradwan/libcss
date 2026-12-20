@@ -127,6 +127,19 @@ void css__make_style_important(css_style *style)
 					offset++; /* string table entry */
 				break;
 
+			case CSS_PROP_GRID_TEMPLATE_COLUMNS:
+			case CSS_PROP_GRID_TEMPLATE_ROWS:
+			case CSS_PROP_GRID_TEMPLATE_AREAS:
+			case CSS_PROP_GRID_AUTO_COLUMNS:
+			case CSS_PROP_GRID_AUTO_ROWS:
+			case CSS_PROP_GRID_ROW_START:
+			case CSS_PROP_GRID_ROW_END:
+			case CSS_PROP_GRID_COLUMN_START:
+			case CSS_PROP_GRID_COLUMN_END:
+				if (value == GRID_SET)
+					offset++; /* string table entry */
+				break;
+
 			case CSS_PROP_BACKGROUND_POSITION:
 				if ((value & 0xf0) == BACKGROUND_POSITION_HORZ_SET)
 					offset += 2; /* length + units */

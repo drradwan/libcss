@@ -555,6 +555,128 @@ uint8_t css_computed_flex_shrink(
 uint8_t css_computed_flex_wrap(
 		const css_computed_style *style);
 
+/**
+ * The values of the grid properties
+ *
+ * Each gives CSS_GRID_SET with a string, or CSS_GRID_INITIAL without one.
+ * The strings of grid-template-columns, grid-template-rows, grid-auto-columns
+ * and grid-auto-rows are for css_grid_next(), that of grid-template-areas for
+ * css_grid_find_area(). Those of the lines are text: "[span ][number][ name]".
+ */
+uint8_t css_computed_grid_template_columns(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_template_rows(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_template_areas(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_auto_columns(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_auto_rows(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_row_start(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_row_end(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_column_start(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_column_end(
+		const css_computed_style *style,
+		lwc_string **value);
+
+uint8_t css_computed_grid_auto_flow(
+		const css_computed_style *style);
+
+typedef enum css_grid_size_e {
+	CSS_GRID_SIZE_LENGTH,		/**< also a percentage */
+	CSS_GRID_SIZE_CALC,
+	CSS_GRID_SIZE_FR,
+	CSS_GRID_SIZE_AUTO,
+	CSS_GRID_SIZE_MIN_CONTENT,
+	CSS_GRID_SIZE_MAX_CONTENT
+} css_grid_size_e;
+
+typedef struct css_grid_size {
+	css_grid_size_e type;
+	css_fixed value;		/**< of a length or fr */
+	css_unit unit;
+	const uint32_t *calc;
+} css_grid_size;
+
+typedef enum css_grid_entry_e {
+	CSS_GRID_TRACK,			/**< min and max are its sizes */
+	CSS_GRID_FIT_CONTENT,		/**< max is the limit */
+	CSS_GRID_LINE_NAME,		/**< a name of the line here */
+	CSS_GRID_REPEAT_FILL,		/**< repeat(auto-fill, begins */
+	CSS_GRID_REPEAT_FIT,		/**< repeat(auto-fit, begins */
+	CSS_GRID_REPEAT_END
+} css_grid_entry_e;
+
+typedef struct css_grid_entry {
+	css_grid_entry_e type;
+	css_grid_size min, max;
+	const char *name;		/**< not ended by a zero */
+	size_t name_len;
+} css_grid_entry;
+
+/**
+ * Read the next entry of a list of tracks
+ *
+ * \param list   The value of a property
+ * \param pos    Where to go on, 0 at first
+ * \param entry  Updated to the entry; it points into the list
+ * \return false at the end
+ */
+bool css_grid_next(lwc_string *list, size_t *pos, css_grid_entry *entry);
+
+/**
+ * A length, percentage or calc() in pixels of the device
+ *
+ * \param available  What a percentage is of, in pixels; negative if unknown
+ * \return CSS_INVALID for another type, or a percentage of something unknown
+ */
+css_error css_grid_size_px(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, int available,
+		const css_grid_size *size, css_fixed *px);
+
+typedef struct css_grid_area {
+	unsigned int row_start, row_end;	/**< lines, from 0 */
+	unsigned int column_start, column_end;
+} css_grid_area;
+
+/**
+ * Find an area of grid-template-areas
+ *
+ * \param name  The name, NULL for the whole of all areas
+ */
+bool css_grid_find_area(const char *areas, size_t areas_len, const char *name,
+		size_t name_len, css_grid_area *area);
+
+/** Whether min-width is auto, which css_computed_min_width gives as 0 */
+bool css_computed_min_width_is_auto(
+		const css_computed_style *style);
+
+uint8_t css_computed_justify_items(
+		const css_computed_style *style);
+
+uint8_t css_computed_justify_self(
+		const css_computed_style *style);
+
 uint8_t css_computed_justify_content(
 		const css_computed_style *style);
 

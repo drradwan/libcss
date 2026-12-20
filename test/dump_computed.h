@@ -2106,6 +2106,9 @@ static void dump_computed_style(const css_computed_style *style, char *buf,
 	case CSS_JUSTIFY_CONTENT_SPACE_AROUND:
 		wrote = snprintf(ptr, *len, "justify-content: space-around\n");
 		break;
+	case CSS_JUSTIFY_CONTENT_NORMAL:
+		wrote = snprintf(ptr, *len, "justify-content: normal\n");
+		break;
 	case CSS_JUSTIFY_CONTENT_SPACE_EVENLY:
 		wrote = snprintf(ptr, *len, "justify-content: space-evenly\n");
 		break;

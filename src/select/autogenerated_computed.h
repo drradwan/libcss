@@ -75,8 +75,20 @@ struct css_computed_style_i {
  * font_style                       2             
  * font_variant                     2             
  * font_weight                      4             
+ * grid_auto_columns                2             sizeof(ptr)
+ * grid_auto_flow                   3             
+ * grid_auto_rows                   2             sizeof(ptr)
+ * grid_column_end                  2             sizeof(ptr)
+ * grid_column_start                2             sizeof(ptr)
+ * grid_row_end                     2             sizeof(ptr)
+ * grid_row_start                   2             sizeof(ptr)
+ * grid_template_areas              2             sizeof(ptr)
+ * grid_template_columns            2             sizeof(ptr)
+ * grid_template_rows               2             sizeof(ptr)
  * height                           2 + 5           4
  * justify_content                  3             
+ * justify_items                    3             
+ * justify_self                     3             
  * left                             2 + 5           4
  * letter_spacing                   2 + 5           4
  * line_height                      2 + 5           4
@@ -157,9 +169,9 @@ struct css_computed_style_i {
  * quotes                           1             sizeof(ptr)
  * 
  * ---                            ---             ---
- *                                507 bits        272 + 8sizeof(ptr) bytes
+ *                                534 bits        272 + 17sizeof(ptr) bytes
  *                                ===================
- *                                336 + 8sizeof(ptr) bytes
+ *                                339 + 17sizeof(ptr) bytes
  * 
  * Bit allocations:
  * 
@@ -203,26 +215,31 @@ struct css_computed_style_i {
  * padding_top; padding_right; padding_left; padding_bottom; list_style_type;
  * writing_mode
  * 
- * 12 jjjffflllcccbbbaaaiiigggvvuuttpp
- * justify_content; font_family; flex_direction; clear; background_repeat;
- * align_self; align_items; align_content; visibility; unicode_bidi;
- * table_layout; page_break_inside
+ * 12 jjjuuusssgggffflllcccbbbaaaiiivv
+ * justify_self; justify_items; justify_content; grid_auto_flow; font_family;
+ * flex_direction; clear; background_repeat; align_self; align_items; visibility
  * 
- * 13 oollffnnaaeemmddccuurriittppbbBB
- * outline_color; list_style_position; font_variant; font_style; float;
- * flex_wrap; empty_cells; direction; content; column_span; column_rule_color;
- * column_fill; column_count; caption_side; box_sizing; border_top_color
+ * 13 ffoolleemmddccuunniittaabbrrggBB
+ * font_variant; font_style; float; flex_wrap; empty_cells; direction; content;
+ * column_span; column_rule_color; column_fill; column_count; caption_side;
+ * box_sizing; border_top_color; border_right_color; border_left_color
  * 
  * 14 bbbbbbbbbbbaaaaaaaaaaavvvvvvvvvw
  * border_spacing; background_position; vertical_align; widows
  * 
- * 15 bboorrddaaccsstqpeilfxyunCk.....
- * border_right_color; border_left_color; border_collapse; border_bottom_color;
- * background_color; background_attachment; aspect_ratio; stroke_opacity;
- * quotes; orphans; order; opacity; list_style_image; flex_shrink; flex_grow;
- * fill_opacity; counter_reset; counter_increment; color; background_image
+ * 15 aaauuttppoollggrriiddwwccmmssnnk
+ * align_content; unicode_bidi; table_layout; page_break_inside; outline_color;
+ * list_style_position; grid_template_rows; grid_template_columns;
+ * grid_template_areas; grid_row_start; grid_row_end; grid_column_start;
+ * grid_column_end; grid_auto_rows; grid_auto_columns; stroke_opacity
+ * 
+ * 16 bbooaaccssqrdplfeiunCk..........
+ * border_collapse; border_bottom_color; background_color;
+ * background_attachment; aspect_ratio; quotes; orphans; order; opacity;
+ * list_style_image; flex_shrink; flex_grow; fill_opacity; counter_reset;
+ * counter_increment; color; background_image
  */
-	uint32_t bits[16];
+	uint32_t bits[17];
 	
 	css_fixed aspect_ratio_a;
 	css_fixed aspect_ratio_b;
@@ -258,6 +275,15 @@ struct css_computed_style_i {
 	css_fixed flex_grow;
 	css_fixed flex_shrink;
 	css_fixed font_size;
+	lwc_string *grid_auto_columns;
+	lwc_string *grid_auto_rows;
+	lwc_string *grid_column_end;
+	lwc_string *grid_column_start;
+	lwc_string *grid_row_end;
+	lwc_string *grid_row_start;
+	lwc_string *grid_template_areas;
+	lwc_string *grid_template_columns;
+	lwc_string *grid_template_rows;
 	css_fixed height;
 	css_fixed left;
 	css_fixed letter_spacing;

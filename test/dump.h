@@ -498,6 +498,18 @@ static const char *opcode_names[] = {
 	"row-gap",
 	"aspect-ratio",
 	"text-shadow",
+	"grid-template-columns",
+	"grid-template-rows",
+	"grid-template-areas",
+	"grid-auto-columns",
+	"grid-auto-rows",
+	"grid-auto-flow",
+	"grid-row-start",
+	"grid-row-end",
+	"grid-column-start",
+	"grid-column-end",
+	"justify-items",
+	"justify-self",
 };
 
 static void dump_css_fixed(css_fixed f, char **ptr)
@@ -2210,6 +2222,9 @@ void dump_bytecode(css_style *style, char **ptr, uint32_t depth)
 					break;
 				case JUSTIFY_CONTENT_SPACE_AROUND:
 					*ptr += sprintf(*ptr, "space-around");
+					break;
+				case JUSTIFY_CONTENT_NORMAL:
+					*ptr += sprintf(*ptr, "normal");
 					break;
 				case JUSTIFY_CONTENT_SPACE_EVENLY:
 					*ptr += sprintf(*ptr, "space-evenly");

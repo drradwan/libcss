@@ -542,5 +542,53 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_TEXT_SHADOW] = {
 		PROPERTY_FUNCS(text_shadow),
 		1,
+	},
+	[CSS_PROP_GRID_TEMPLATE_COLUMNS] = {
+		PROPERTY_FUNCS(grid_template_columns),
+		0,
+	},
+	[CSS_PROP_GRID_TEMPLATE_ROWS] = {
+		PROPERTY_FUNCS(grid_template_rows),
+		0,
+	},
+	[CSS_PROP_GRID_TEMPLATE_AREAS] = {
+		PROPERTY_FUNCS(grid_template_areas),
+		0,
+	},
+	[CSS_PROP_GRID_AUTO_COLUMNS] = {
+		PROPERTY_FUNCS(grid_auto_columns),
+		0,
+	},
+	[CSS_PROP_GRID_AUTO_ROWS] = {
+		PROPERTY_FUNCS(grid_auto_rows),
+		0,
+	},
+	[CSS_PROP_GRID_AUTO_FLOW] = {
+		PROPERTY_FUNCS(grid_auto_flow),
+		0,
+	},
+	[CSS_PROP_GRID_ROW_START] = {
+		PROPERTY_FUNCS(grid_row_start),
+		0,
+	},
+	[CSS_PROP_GRID_ROW_END] = {
+		PROPERTY_FUNCS(grid_row_end),
+		0,
+	},
+	[CSS_PROP_GRID_COLUMN_START] = {
+		PROPERTY_FUNCS(grid_column_start),
+		0,
+	},
+	[CSS_PROP_GRID_COLUMN_END] = {
+		PROPERTY_FUNCS(grid_column_end),
+		0,
+	},
+	[CSS_PROP_JUSTIFY_ITEMS] = {
+		PROPERTY_FUNCS(justify_items),
+		0,
+	},
+	[CSS_PROP_JUSTIFY_SELF] = {
+		PROPERTY_FUNCS(justify_self),
+		0,
 	}
 };

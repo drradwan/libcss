@@ -196,6 +196,15 @@ css_error css_computed_style_destroy(css_computed_style *style)
 
 	lwc_string_unref(style->i.list_style_image);
 	lwc_string_unref(style->i.background_image);
+	lwc_string_unref(style->i.grid_template_columns);
+	lwc_string_unref(style->i.grid_template_rows);
+	lwc_string_unref(style->i.grid_template_areas);
+	lwc_string_unref(style->i.grid_auto_columns);
+	lwc_string_unref(style->i.grid_auto_rows);
+	lwc_string_unref(style->i.grid_row_start);
+	lwc_string_unref(style->i.grid_row_end);
+	lwc_string_unref(style->i.grid_column_start);
+	lwc_string_unref(style->i.grid_column_end);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1292,6 +1301,83 @@ uint8_t css_computed_flex_shrink(const css_computed_style *style,
 uint8_t css_computed_flex_wrap(const css_computed_style *style)
 {
 	return get_flex_wrap(style);
+}
+
+uint8_t css_computed_grid_template_columns(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_template_columns(style, value);
+}
+
+uint8_t css_computed_grid_template_rows(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_template_rows(style, value);
+}
+
+uint8_t css_computed_grid_template_areas(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_template_areas(style, value);
+}
+
+uint8_t css_computed_grid_auto_columns(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_auto_columns(style, value);
+}
+
+uint8_t css_computed_grid_auto_rows(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_auto_rows(style, value);
+}
+
+uint8_t css_computed_grid_row_start(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_row_start(style, value);
+}
+
+uint8_t css_computed_grid_row_end(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_row_end(style, value);
+}
+
+uint8_t css_computed_grid_column_start(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_column_start(style, value);
+}
+
+uint8_t css_computed_grid_column_end(const css_computed_style *style,
+		lwc_string **value)
+{
+	return get_grid_column_end(style, value);
+}
+
+uint8_t css_computed_grid_auto_flow(const css_computed_style *style)
+{
+	return get_grid_auto_flow(style);
+}
+
+uint8_t css_computed_justify_items(const css_computed_style *style)
+{
+	return get_justify_items(style);
+}
+
+uint8_t css_computed_justify_self(const css_computed_style *style)
+{
+	return get_justify_self(style);
+}
+
+bool css_computed_min_width_is_auto(const css_computed_style *style)
+{
+	css_fixed length = 0;
+	css_unit unit = CSS_UNIT_PX;
+
+	return get_min_width(style, &length, &unit) == CSS_MIN_WIDTH_AUTO;
 }
 
 uint8_t css_computed_justify_content(const css_computed_style *style)

@@ -66,6 +66,9 @@ font_variant.c \
 font_weight.c \
 height.c \
 justify_content.c \
+justify_items.c \
+justify_self.c \
+grid.c \
 left.c \
 letter_spacing.c \
 line_height.c \

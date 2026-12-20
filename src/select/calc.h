@@ -89,4 +89,10 @@ css_error css_calculator_calculate(css_calculator *calc,
 				   const css_computed_style *style,
 				   css_unit *unit_out, css_fixed *value_out);
 
+/** As css_calculator_calculate, from the words of the expression */
+css_error css__calculate(css_calculator *calc, const css_unit_ctx *unit_ctx,
+			 int32_t available, const css_code_t *codeptr,
+			 const css_computed_style *style, css_unit *unit_out,
+			 css_fixed *value_out);
+
 #endif /* css_select_calc_h_ */
