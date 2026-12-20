@@ -2069,6 +2069,97 @@ css_error css__parse_calc_words(css_language *c,
 			result, (const uint8_t *) &finish, sizeof(finish)));
 }
 
+/** What a property whose value is a length or calc() has for a length */
+#define VALUE_IS_SET 0x0080
+
+/**
+ * Work out an expression that has only one unit, as in calc(1280px - 32px)
+ *
+ * All properties but width drop an expression when styles are selected.
+ *
+ * \return whether there is a length instead of it
+ */
+static bool fold_calc(const parserutils_buffer *expr,
+		enum css_properties_e property, css_fixed *length,
+		uint32_t *unit)
+{
+	const css_code_t *code = (const css_code_t *) (const void *)
+			expr->data;
+	const css_code_t *end = code + expr->length / sizeof(*code);
+	struct { css_fixed value; bool is_number; } stack[16];
+	size_t n = 0;
+
+	if (property == CSS_PROP_WIDTH)
+		return false;
+	*unit = 0;
+	while (code < end) {
+		css_code_t op = *code++;
+
+		if (op == CALC_PUSH_VALUE || op == CALC_PUSH_NUMBER) {
+			if (n == sizeof(stack) / sizeof(stack[0]))
+				return false;
+			stack[n].value = (css_fixed) *code++;
+			stack[n].is_number = op == CALC_PUSH_NUMBER;
+			n++;
+			if (op == CALC_PUSH_NUMBER)
+				continue;
+			if (*unit != 0 && *unit != *code)
+				return false;
+			*unit = *code++;
+			if ((*unit & UNIT_LENGTH) == 0 && *unit != UNIT_PCT)
+				return false;
+			continue;
+		}
+		if (n < 2)
+			return false;
+		n--;
+		switch (op) {
+		case CALC_ADD:
+		case CALC_SUBTRACT:
+			if (stack[n].is_number != stack[n - 1].is_number)
+				return false;
+			stack[n - 1].value = op == CALC_ADD ? css_add_fixed(
+					stack[n - 1].value, stack[n].value) :
+					css_subtract_fixed(stack[n - 1].value,
+					stack[n].value);
+			break;
+		case CALC_MULTIPLY:
+			if (stack[n].is_number == false &&
+					stack[n - 1].is_number == false)
+				return false;
+			stack[n - 1].value = css_multiply_fixed(
+					stack[n - 1].value, stack[n].value);
+			stack[n - 1].is_number &= stack[n].is_number;
+			break;
+		default:
+			if (stack[n].is_number == false || stack[n].value == 0)
+				return false;
+			stack[n - 1].value = css_divide_fixed(
+					stack[n - 1].value, stack[n].value);
+			break;
+		}
+	}
+	if (n != 1 || stack[0].is_number)
+		return false;
+	*length = stack[0].value;
+
+	/* A result out of range is the nearest in it */
+	switch (property) {
+	case CSS_PROP_TOP: case CSS_PROP_RIGHT:
+	case CSS_PROP_BOTTOM: case CSS_PROP_LEFT:
+	case CSS_PROP_MARGIN_TOP: case CSS_PROP_MARGIN_RIGHT:
+	case CSS_PROP_MARGIN_BOTTOM: case CSS_PROP_MARGIN_LEFT:
+	case CSS_PROP_LETTER_SPACING: case CSS_PROP_WORD_SPACING:
+	case CSS_PROP_TEXT_INDENT: case CSS_PROP_VERTICAL_ALIGN:
+		break;
+	default:
+		if (*length < 0)
+			*length = 0;
+		break;
+	}
+	return true;
+}
+
 /* Documented in utils.h */
 css_error css__parse_calc(css_language *c,
 		const parserutils_vector *vector, int *ctx,
@@ -2082,7 +2173,8 @@ css_error css__parse_calc(css_language *c,
 	css_style *calc_style = NULL;
 	parserutils_buffer *calc_buffer = NULL;
 	lwc_string *calc_expr = NULL;
-	uint32_t expr_index = 0;
+	uint32_t expr_index = 0, folded_unit = 0;
+	css_fixed folded = 0;
 	css_code_t finish = CALC_FINISH;
 	enum css_properties_e property = getOpcode(OPV);
 
@@ -2121,6 +2213,16 @@ css_error css__parse_calc(css_language *c,
 	if (!tokenIsChar(token, ')')) {
 		/* If we don't get a close-paren, give up now */
 		error = CSS_INVALID;
+		goto cleanup;
+	}
+
+	if (fold_calc(calc_buffer, property, &folded, &folded_unit)) {
+		parserutils_vector_iterate(vector, ctx);
+		error = css__stylesheet_style_appendOPV(result, property, 0,
+				VALUE_IS_SET);
+		if (error == CSS_OK)
+			error = css__stylesheet_style_vappend(result, 2,
+					folded, folded_unit);
 		goto cleanup;
 	}
 

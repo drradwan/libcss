@@ -57,6 +57,7 @@ DIR_SOURCES :=				\
 	font_weight.c			\
 	list_style.c			\
 	list_style_type.c		\
+	logical.c			\
 	margin.c			\
 	opacity.c			\
 	outline.c			\

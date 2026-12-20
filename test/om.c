@@ -128,6 +128,23 @@ static const char * const styles[][2] = {
 	{ "place-items:center;place-content:start space-between",
 		"align-items:center;justify-items:center;"
 		"align-content:flex-start;justify-content:space-between;" },
+	{ "flex:0 0 200px", "flex-grow:0;flex-shrink:0;flex-basis:200px;" },
+	{ "flex:1 0", "flex-grow:1;flex-shrink:0;flex-basis:0px;" },
+	{ "flex:2 1 0", "flex-grow:2;flex-shrink:1;flex-basis:0px;" },
+	{ "flex:30%", "flex-grow:1;flex-shrink:1;flex-basis:30%;" },
+	{ "flex:10px 2", "flex-grow:2;flex-shrink:1;flex-basis:10px;" },
+	{ "max-width:calc(1280px - 2*16px)", "max-width:1248px;" },
+	{ "margin-left:calc((1em - 3em) / 4)", "margin-left:-0.5em;" },
+	{ "padding-top:calc(1px - 3px)", "padding-top:0px;" },
+	{ "margin-inline:auto 2px", "margin-left:auto;margin-right:2px;" },
+	{ "padding-block:3px !important",
+		"padding-top:3px!;padding-bottom:3px!;" },
+	{ "inset:0 1px 2px", "top:0px;right:1px;bottom:2px;left:1px;" },
+	{ "inset:auto;inline-size:5px", "top:auto;right:auto;bottom:auto;"
+		"left:auto;width:5px;" },
+	{ "margin-block:inherit;margin-block:1px inherit",
+		"margin-top:inherit;margin-bottom:inherit;" },
+	{ "inset:1px 2px 3px 4px 5px", "" },
 	/* None of these may take the place of the first */
 	{ "grid-template-columns:none;grid-template-columns:1fr -1px;"
 		"grid-template-columns:repeat(0,1px);"
