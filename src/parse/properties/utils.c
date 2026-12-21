@@ -1872,6 +1872,10 @@ css__parse_calc_value(css_language *c,
 
 	/* On entry, we are already pointing at the value to parse, so peek it */
 	token = parserutils_vector_peek(vector, *ctx);
+	if (token == NULL) {
+		return CSS_INVALID;
+	}
+
 	if (tokenIsChar(token, '(')) {
 		parserutils_vector_iterate(vector, ctx);
 		consumeWhitespace(vector, ctx);
@@ -1983,6 +1987,7 @@ css__parse_calc_product(css_language *c,
 					ctx, result);
 		} else {
 			error = css__parse_calc_number(vector, ctx, result);
+			consumeWhitespace(vector, ctx);
 		}
 		if (error != CSS_OK)
 			break;

@@ -33,6 +33,12 @@ static css_error compute_absolute_border_side_width(css_computed_style *style,
 				css_fixed len, css_unit unit));
 static css_error compute_absolute_sides(css_computed_style *style,
 		const css_hint_length *ex_size);
+static css_error compute_absolute_gap(css_computed_style *style,
+		const css_hint_length *ex_size,
+		uint8_t (*get)(const css_computed_style *style,
+				css_fixed *len, css_unit *unit),
+		css_error (*set)(css_computed_style *style, uint8_t type,
+				css_fixed len, css_unit unit));
 static css_error compute_absolute_clip(css_computed_style *style,
 		const css_hint_length *ex_size);
 static css_error compute_absolute_text_shadow(css_computed_style *style,
@@ -518,6 +524,99 @@ uint8_t css_computed_border_left_width(const css_computed_style *style,
 	return get_border_left_width(style, length, unit);
 }
 
+/**
+ * Get a border width in device pixels, snapped as a border width.
+ *
+ * \param[in]  style        A computed style.
+ * \param[in]  unit_ctx     Unit conversion context.
+ * \param[in]  get_width    Getter for the border side's width.
+ * \param[in]  border_style The border side's style.
+ * \param[out] px_out       Returns the width in device pixels if and only
+ *                          if the call returns CSS_BORDER_WIDTH_WIDTH.
+ * \return CSS_BORDER_WIDTH_WIDTH or CSS_BORDER_WIDTH_INHERIT.
+ */
+static uint8_t css_computed__border_width_px(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		uint8_t (*get_width)(const css_computed_style *style,
+				css_fixed *len, css_unit *unit),
+		uint8_t border_style,
+		int *px_out)
+{
+	css_unit unit = CSS_UNIT_PX;
+	css_fixed length = 0;
+	css_fixed px;
+	uint8_t type;
+
+	type = get_width(style, &length, &unit);
+	if (type != CSS_BORDER_WIDTH_WIDTH) {
+		/* Keywords are resolved when the style is computed, so
+		 * this is an uncomposed style. */
+		return type;
+	}
+
+	if (border_style == CSS_BORDER_STYLE_NONE ||
+	    border_style == CSS_BORDER_STYLE_HIDDEN) {
+		*px_out = 0;
+		return type;
+	}
+
+	px = css_unit_len2device_px(style, unit_ctx, length, unit);
+	if (px <= 0) {
+		*px_out = 0;
+	} else if (px < F_1) {
+		*px_out = 1;
+	} else {
+		*px_out = FIXTOINT(px);
+	}
+
+	return type;
+}
+
+uint8_t css_computed_border_top_width_px(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		int *px_out)
+{
+	return css_computed__border_width_px(style, unit_ctx,
+			get_border_top_width,
+			get_border_top_style(style),
+			px_out);
+}
+
+uint8_t css_computed_border_right_width_px(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		int *px_out)
+{
+	return css_computed__border_width_px(style, unit_ctx,
+			get_border_right_width,
+			get_border_right_style(style),
+			px_out);
+}
+
+uint8_t css_computed_border_bottom_width_px(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		int *px_out)
+{
+	return css_computed__border_width_px(style, unit_ctx,
+			get_border_bottom_width,
+			get_border_bottom_style(style),
+			px_out);
+}
+
+uint8_t css_computed_border_left_width_px(
+		const css_computed_style *style,
+		const css_unit_ctx *unit_ctx,
+		int *px_out)
+{
+	return css_computed__border_width_px(style, unit_ctx,
+			get_border_left_width,
+			get_border_left_style(style),
+			px_out);
+}
+
 uint8_t css_computed_background_image(const css_computed_style *style,
 		lwc_string **url)
 {
@@ -552,26 +651,30 @@ uint8_t css_computed_top(const css_computed_style *style,
 	if (position == CSS_POSITION_STATIC) {
 		/* Static -> auto */
 		top = CSS_TOP_AUTO;
+
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		/* Use get_bottom() to obtain both type AND unit — get_bottom_bits()
-		 * returns only the 2-bit type field, so (bottom_bits >> 2) always
-		 * yields 0 (CSS_UNIT_PX) rather than the stored unit (e.g. EM). */
-		css_fixed bottom_length;
-		css_unit bottom_unit;
-		uint8_t bottom_type = get_bottom(style, &bottom_length, &bottom_unit);
 
-		if (top == CSS_TOP_AUTO && bottom_type == CSS_BOTTOM_AUTO) {
-			/* Both auto => 0px */
-			*length = 0;
-			*unit = CSS_UNIT_PX;
-		} else if (top == CSS_TOP_AUTO) {
-			/* Top is auto => -bottom */
-			*length = -bottom_length;
-			*unit = bottom_unit;
+		if (top == CSS_TOP_AUTO) {
+			css_fixed bottom_length;
+			css_unit bottom_unit;
+
+			uint8_t bottom = get_bottom(style,
+					&bottom_length,
+					&bottom_unit);
+
+			if (bottom == CSS_BOTTOM_SET) {
+				/* Top is auto, bottom is set, use `-bottom`. */
+				*length = -bottom_length;
+				*unit = bottom_unit;
+			} else {
+				/* Both auto => 0px */
+				*length = 0;
+				*unit = CSS_UNIT_PX;
+			}
+
+			top = CSS_TOP_SET;
 		}
-
-		top = CSS_TOP_SET;
 	}
 
 	return top;
@@ -587,28 +690,40 @@ uint8_t css_computed_right(const css_computed_style *style,
 	if (position == CSS_POSITION_STATIC) {
 		/* Static -> auto */
 		right = CSS_RIGHT_AUTO;
+
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		/* Use get_left() for both type and unit — get_left_bits() only
-		 * returns the 2-bit type field; (left_bits >> 2) is always 0. */
 		css_fixed left_length;
 		css_unit left_unit;
-		uint8_t left_type = get_left(style, &left_length, &left_unit);
 
-		if (right == CSS_RIGHT_AUTO && left_type == CSS_LEFT_AUTO) {
-			/* Both auto => 0px */
-			*length = 0;
-			*unit = CSS_UNIT_PX;
-		} else if (right == CSS_RIGHT_AUTO) {
-			/* Right is auto => -left */
-			*length = -left_length;
-			*unit = left_unit;
+		uint8_t left = get_left(style,
+				&left_length,
+				&left_unit);
+
+		if (right == CSS_RIGHT_SET) {
+			if (left == CSS_LEFT_SET) {
+				/* Over-constrained; both right and left set */
+				uint8_t direction = get_direction(style);
+
+				if (direction == CSS_DIRECTION_LTR) {
+					/* Left wins -> -left */
+					*length = -left_length;
+					*unit = left_unit;
+				}
+			}
 		} else {
-			/** \todo Consider containing block's direction
-			 * if overconstrained */
-		}
+			if (left == CSS_LEFT_SET) {
+				/* Right is auto => -left */
+				*length = -left_length;
+				*unit = left_unit;
+			} else {
+				/* Both auto => 0px */
+				*length = 0;
+				*unit = CSS_UNIT_PX;
+			}
 
-		right = CSS_RIGHT_SET;
+			right = CSS_RIGHT_SET;
+		}
 	}
 
 	return right;
@@ -624,23 +739,26 @@ uint8_t css_computed_bottom(const css_computed_style *style,
 	if (position == CSS_POSITION_STATIC) {
 		/* Static -> auto */
 		bottom = CSS_BOTTOM_AUTO;
+
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		/* Use get_top() for both type and unit — get_top_bits() only
-		 * returns the 2-bit type field; (top_bits >> 2) is always 0. */
 		css_fixed top_length;
 		css_unit top_unit;
-		uint8_t top_type = get_top(style, &top_length, &top_unit);
 
-		if (bottom == CSS_BOTTOM_AUTO && top_type == CSS_TOP_AUTO) {
+		/* Have to get top; if set at all, it overrides bottom */
+		uint8_t top = get_top(style,
+				&top_length,
+				&top_unit);
+
+		if (top == CSS_TOP_SET) {
+			/* Top is set; bottom doesn't matter => -top */
+			*length = -top_length;
+			*unit = top_unit;
+
+		} else if (bottom == CSS_BOTTOM_AUTO) {
 			/* Both auto => 0px */
 			*length = 0;
 			*unit = CSS_UNIT_PX;
-		} else if (bottom == CSS_BOTTOM_AUTO ||
-				top_type != CSS_TOP_AUTO) {
-			/* Bottom is auto or top is not auto => -top */
-			*length = -top_length;
-			*unit = top_unit;
 		}
 
 		bottom = CSS_BOTTOM_SET;
@@ -659,28 +777,40 @@ uint8_t css_computed_left(const css_computed_style *style,
 	if (position == CSS_POSITION_STATIC) {
 		/* Static -> auto */
 		left = CSS_LEFT_AUTO;
+
 	} else if (position == CSS_POSITION_RELATIVE) {
 		/* Relative -> follow $9.4.3 */
-		/* Use get_right() for both type and unit — get_right_bits() only
-		 * returns the 2-bit type field; (right_bits >> 2) is always 0. */
 		css_fixed right_length;
 		css_unit right_unit;
-		uint8_t right_type = get_right(style, &right_length, &right_unit);
 
-		if (left == CSS_LEFT_AUTO && right_type == CSS_RIGHT_AUTO) {
-			/* Both auto => 0px */
-			*length = 0;
-			*unit = CSS_UNIT_PX;
-		} else if (left == CSS_LEFT_AUTO) {
-			/* Left is auto => -right */
-			*length = -right_length;
-			*unit = right_unit;
+		uint8_t right = get_right(style,
+				&right_length,
+				&right_unit);
+
+		if (left == CSS_LEFT_SET) {
+			if (right == CSS_RIGHT_SET) {
+				/* Over-constrained; both left and right set */
+				uint8_t direction = get_direction(style);
+
+				if (direction == CSS_DIRECTION_RTL) {
+					/* Right wins -> -right */
+					*length = -right_length;
+					*unit = right_unit;
+				}
+			}
 		} else {
-			/** \todo Consider containing block's direction
-			 * if overconstrained */
-		}
+			if (right == CSS_RIGHT_SET) {
+				/* Left is auto => -right */
+				*length = -right_length;
+				*unit = right_unit;
+			} else {
+				/* Both auto => 0px */
+				*length = 0;
+				*unit = CSS_UNIT_PX;
+			}
 
-		left = CSS_LEFT_SET;
+			left = CSS_LEFT_SET;
+		}
 	}
 
 	return left;
@@ -819,7 +949,7 @@ uint8_t css_computed_width_px(
 					available_px, value.calc,
 					style, &unit, &value.value) == CSS_OK) {
 				type = CSS_WIDTH_SET;
-				*px_out = FIXTOINT(value.value);
+				*px_out = FIXTOINT(FROUND(value.value));
 			} else {
 				type = CSS_WIDTH_AUTO;
 			}
@@ -835,9 +965,9 @@ uint8_t css_computed_width_px(
 					available_px);
 			break;
 		default:
-			*px_out = FIXTOINT(css_unit_len2device_px(
+			*px_out = FIXTOINT(FROUND(css_unit_len2device_px(
 					style, unit_ctx,
-					value.value, unit));
+					value.value, unit)));
 			break;
 		}
 		break;
@@ -1624,7 +1754,7 @@ css_error css__compute_absolute_values(const css_computed_style *parent,
 			return error;
 
 	/* Fix up column-gap */
-	error = compute_absolute_length(style,
+	error = compute_absolute_gap(style,
 			&ex_size.data.length,
 			get_column_gap,
 			set_column_gap);
@@ -1633,6 +1763,11 @@ css_error css__compute_absolute_values(const css_computed_style *parent,
 
 	/* Fix up text-shadow */
 	error = compute_absolute_text_shadow(style, &ex_size.data.length);
+	/* Fix up row-gap */
+	error = compute_absolute_gap(style,
+			&ex_size.data.length,
+			get_row_gap,
+			set_row_gap);
 	if (error != CSS_OK)
 		return error;
 
@@ -1799,6 +1934,53 @@ css_error compute_absolute_border_side_width(css_computed_style *style,
 	}
 
 	return set(style, CSS_BORDER_WIDTH_WIDTH, length, unit);
+}
+
+/**
+ * Compute absolute gap
+ *
+ * \param style      Style to process
+ * \param ex_size    Ex size, in ems
+ * \param get        Function to read length
+ * \param set        Function to write length
+ * \return CSS_OK on success
+ */
+css_error compute_absolute_gap(css_computed_style *style,
+		const css_hint_length *ex_size,
+		uint8_t (*get)(const css_computed_style *style,
+				css_fixed *len, css_unit *unit),
+		css_error (*set)(css_computed_style *style, uint8_t type,
+				css_fixed len, css_unit unit))
+{
+	css_fixed length = 0;
+	css_unit unit = CSS_UNIT_PX;
+
+	switch (get(style, &length, &unit)) {
+	case CSS_COLUMN_GAP_NORMAL:
+		return CSS_OK;
+	case CSS_COLUMN_GAP_THIN:
+		length = INTTOFIX(1);
+		unit = CSS_UNIT_PX;
+		break;
+	case CSS_COLUMN_GAP_MEDIUM:
+		length = INTTOFIX(2);
+		unit = CSS_UNIT_PX;
+		break;
+	case CSS_COLUMN_GAP_THICK:
+		length = INTTOFIX(4);
+		unit = CSS_UNIT_PX;
+		break;
+	case CSS_COLUMN_GAP_SET:
+		if (unit != CSS_UNIT_EX)
+			return CSS_OK;
+		length = FMUL(length, ex_size->value);
+		unit = ex_size->unit;
+		break;
+	default:
+		return CSS_INVALID;
+	}
+
+	return set(style, CSS_COLUMN_GAP_SET, length, unit);
 }
 
 /**

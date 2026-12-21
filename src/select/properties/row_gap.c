@@ -2,7 +2,7 @@
  * This file is part of LibCSS
  * Licensed under the MIT License,
  *		  http://www.opensource.org/licenses/mit-license.php
- * Copyright 2012 Michael Drake <tlsa@netsurf-browser.org>
+ * Copyright 2026 Michael Drake <tlsa@netsurf-browser.org>
  */
 
 #include "bytecode/bytecode.h"
@@ -17,7 +17,7 @@
 css_error css__cascade_row_gap(uint32_t opv, css_style *style,
 		css_select_state *state)
 {
-	return css__cascade_length_normal(opv, style, state, set_row_gap);
+	return css__cascade_gap(opv, style, state, set_row_gap);
 }
 
 css_error css__set_row_gap_from_hint(const css_hint *hint,
@@ -30,15 +30,15 @@ css_error css__set_row_gap_from_hint(const css_hint *hint,
 css_error css__initial_row_gap(css_select_state *state)
 {
 	return set_row_gap(state->computed, CSS_ROW_GAP_NORMAL,
-			INTTOFIX(1), CSS_UNIT_EM);
+			0, CSS_UNIT_PX);
 }
 
 css_error css__copy_row_gap(
 		const css_computed_style *from,
 		css_computed_style *to)
 {
-	css_fixed length = INTTOFIX(1);
-	css_unit unit = CSS_UNIT_EM;
+	css_fixed length = 0;
+	css_unit unit = CSS_UNIT_PX;
 	uint8_t type = get_row_gap(from, &length, &unit);
 
 	if (from == to) {
@@ -52,8 +52,8 @@ css_error css__compose_row_gap(const css_computed_style *parent,
 		const css_computed_style *child,
 		css_computed_style *result)
 {
-	css_fixed length = INTTOFIX(1);
-	css_unit unit = CSS_UNIT_EM;
+	css_fixed length = 0;
+	css_unit unit = CSS_UNIT_PX;
 	uint8_t type = get_row_gap(child, &length, &unit);
 
 	return css__copy_row_gap(

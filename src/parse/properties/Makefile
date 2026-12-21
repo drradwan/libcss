@@ -51,10 +51,10 @@ DIR_SOURCES :=				\
 	flex.c				\
 	flex_flow.c			\
 	font.c				\
-	gap.c				\
 	grid.c				\
 	font_family.c			\
 	font_weight.c			\
+	gap.c				\
 	list_style.c			\
 	list_style_type.c		\
 	logical.c			\

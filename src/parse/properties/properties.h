@@ -708,6 +708,7 @@ extern const uint32_t property_unit_mask[CSS_N_PROPERTIES];
 #define UNIT_MASK_OPACITY               (0)
 #define UNIT_MASK_FILL_OPACITY          (0)
 #define UNIT_MASK_STROKE_OPACITY        (0)
+#define UNIT_MASK_ROW_GAP               (UNIT_LENGTH | UNIT_PCT)
 #define UNIT_MASK_BREAK_AFTER           (0)
 #define UNIT_MASK_BREAK_BEFORE          (0)
 #define UNIT_MASK_BREAK_INSIDE          (0)
@@ -746,7 +747,6 @@ extern const uint32_t property_unit_mask[CSS_N_PROPERTIES];
 #define UNIT_MASK_ORDER                 (0)
 #define UNIT_MASK_BACKGROUND_SIZE       (UNIT_LENGTH | UNIT_PCT)
 #define UNIT_MASK_OBJECT_FIT            (0)
-#define UNIT_MASK_ROW_GAP               (UNIT_LENGTH | UNIT_PCT)
 #define UNIT_MASK_ASPECT_RATIO         (0)
 
 #endif

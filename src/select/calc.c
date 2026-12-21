@@ -272,7 +272,16 @@ css_error css__calculate(css_calculator *calc, const css_unit_ctx *unit_ctx,
 			if (op == CALC_MULTIPLY) {
 				v_left = css_multiply_fixed(v_left, v_right);
 			} else {
-				v_left = css_divide_fixed(v_left, v_right);
+				if (v_right == 0) {
+					if (v_left > 0)
+						v_left = F_MAX;
+					else if (v_left < 0)
+						v_left = F_MIN;
+					/* 0 / 0 stays 0 */
+				} else {
+					v_left = css_divide_fixed(
+							v_left, v_right);
+				}
 			}
 
 			CALC_PUSH(u_left, v_left);
