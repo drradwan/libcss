@@ -26,6 +26,8 @@ uint32_t css__scope_map_find(const css_scope_map *map,
 
 bool css__scope_map_order_matters(const css_scope_map *map);
 
+bool css__scope_map_has_host(const css_scope_map *map);
+
 void css__scope_map_relative(const css_scope_map *map, bool *any,
 		bool *siblings);
 

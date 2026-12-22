@@ -551,6 +551,7 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("where"),
 	SMAP("-webkit-any"),
 	SMAP("has"),
+	SMAP("host"),
 	SMAP("focus-visible"),
 	SMAP("any-link"),
 	SMAP("defined"),

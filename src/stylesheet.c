@@ -1159,6 +1159,7 @@ css_error css__stylesheet_selector_append_specific(css_stylesheet *sheet,
 		break;
 	case CSS_SELECTOR_LIST:
 	case CSS_SELECTOR_HAS:
+	case CSS_SELECTOR_HOST:
 		(*parent)->specificity += detail->value.list->specificity;
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:

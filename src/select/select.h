@@ -122,6 +122,9 @@ typedef struct css_select_state {
 	bool depends_on_previous;	/* On the group of the one before it */
 	bool depends_on_siblings;	/* On more than that */
 	void *previous;			/* The element before it, if it does */
+	void *host;			/* What :host matches, or NULL */
+	bool from_within;		/* Its rules are looked for in the
+					 * sheets of its own shadow root */
 	void *anchor;			/* The one whose :has() is matched, or
 					 * NULL: then nothing is noted above */
 

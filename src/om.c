@@ -204,12 +204,17 @@ static void write_detail(textbuf *b, const css_selector_detail *d)
 
 	uint32_t i;
 
+	if (d->type == CSS_SELECTOR_HOST && d->value.list->n == 0) {
+		css__text_str(b, ":host");
+		return;
+	}
 	if (d->negate)
 		css__text_str(b, ":not(");
 	switch (d->type) {
 	case CSS_SELECTOR_LIST:
 	case CSS_SELECTOR_HAS:
-		if (d->negate == 0 || d->type == CSS_SELECTOR_HAS) {
+	case CSS_SELECTOR_HOST:
+		if (d->negate == 0 || d->type != CSS_SELECTOR_LIST) {
 			css__text_str(b, ":");
 			write_name(b, d->qname.name);
 			css__text_str(b, "(");
@@ -219,7 +224,7 @@ static void write_detail(textbuf *b, const css_selector_detail *d)
 				css__text_str(b, ", ");
 			write_selector(b, d->value.list->selectors[i]);
 		}
-		if (d->negate == 0 || d->type == CSS_SELECTOR_HAS)
+		if (d->negate == 0 || d->type != CSS_SELECTOR_LIST)
 			css__text_str(b, ")");
 		break;
 	case CSS_SELECTOR_ELEMENT:

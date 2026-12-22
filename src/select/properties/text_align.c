@@ -23,11 +23,16 @@ css_error css__cascade_text_align(uint32_t opv, css_style *style,
 
 	if (hasFlagValue(opv) == false) {
 		switch (getValue(opv)) {
-		case TEXT_ALIGN_LEFT:
-			value = CSS_TEXT_ALIGN_LEFT;
+		case TEXT_ALIGN_START:
+			value = CSS_TEXT_ALIGN_DEFAULT;
 			break;
+		/** \todo by the direction of the text */
+		case TEXT_ALIGN_END:
 		case TEXT_ALIGN_RIGHT:
 			value = CSS_TEXT_ALIGN_RIGHT;
+			break;
+		case TEXT_ALIGN_LEFT:
+			value = CSS_TEXT_ALIGN_LEFT;
 			break;
 		case TEXT_ALIGN_CENTER:
 			value = CSS_TEXT_ALIGN_CENTER;

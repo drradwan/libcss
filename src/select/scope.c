@@ -31,6 +31,7 @@ struct css_scope_map {
 	uint32_t n_entries;
 	uint32_t n_slots;	/**< A power of two, or 0 */
 	bool order_matters;
+	bool host;		/**< There is a :host */
 	bool relative;		/**< There is a :has() */
 	bool relative_siblings;	/**< One that looks beside the element */
 };
@@ -172,6 +173,16 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 				error = add_name(map, CSS_NAME_ATTRIBUTE,
 						detail->qname.name, scope);
 				break;
+			case CSS_SELECTOR_HOST:
+				map->host = true;
+				for (i = 0; i < detail->value.list->n &&
+						error == CSS_OK; i++)
+					error = add_selector(map, detail->
+							value.list->selectors[i],
+							scope == CSS_SCOPE_SELF ?
+							CSS_SCOPE_HOST :
+							CSS_SCOPE_HOST_TREE);
+				break;
 			case CSS_SELECTOR_HAS:
 				map->relative = true;
 				error = add_name(map, CSS_NAME_PSEUDO_CLASS,
@@ -275,6 +286,11 @@ uint32_t css__scope_map_find(const css_scope_map *map,
 	scope = find_slot(map, type, lower)->scope;
 	lwc_string_unref(lower);
 	return scope;
+}
+
+bool css__scope_map_has_host(const css_scope_map *map)
+{
+	return map->host;
 }
 
 void css__scope_map_relative(const css_scope_map *map, bool *any,

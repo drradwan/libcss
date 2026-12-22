@@ -136,6 +136,9 @@ static css_error match_universal_combinator(css_select_ctx *ctx,
 		css_combinator type, const css_selector *selector,
 		css_select_state *state, void *node, bool may_optimise,
 		bool *rejected_by_cache, void **next_node);
+static css_error match_compound(css_select_ctx *ctx, void *node,
+		const css_selector *selector, css_select_state *state,
+		bool *match);
 static css_error match_details(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element);
@@ -1103,6 +1106,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	bool is_root;
 	struct css_node_data *parent_data = NULL;
 	css_share_group *group = NULL;
+	css_select_ctx *within = NULL;
 #ifdef CHECK_STYLE_SHARING
 	css_computed_style *shared[CSS_PSEUDO_ELEMENT_COUNT] = { NULL };
 	static unsigned int good, bad, selected;
@@ -1143,6 +1147,17 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		state.node_data->flags |= CSS_NODE_FLAGS_HAS_INLINE_STYLE;
 	}
 
+	if (handler->node_shadow_sheets != NULL) {
+		error = handler->node_shadow_sheets(pw, node, &within);
+		if (error == CSS_OK && within != NULL)
+			error = css__ensure_scopes(within);
+		if (error != CSS_OK)
+			goto cleanup;
+		if (within != NULL && css__scope_map_has_host(
+				within->scopes) == false)
+			within = NULL;
+	}
+
 	/* Another element may have been given the styles of this one */
 	error = css__ensure_share(ctx, media, unit_ctx);
 	if (error != CSS_OK)
@@ -1156,7 +1171,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	error = css__share_find_group(ctx->share, &state, parent_data, &group);
 	if (error != CSS_OK)
 		goto cleanup;
-	if (nhints > 0 || inline_style != NULL)
+	if (nhints > 0 || inline_style != NULL || within != NULL)
 		group = NULL;
 	if (group != NULL) {
 		css_computed_style **styles;
@@ -1197,7 +1212,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 
 	/* Not sharing; need to select. */
 	memset(state.props, 0, sizeof(state.props));
-	if (ctx->uses_revert ||
+	if (ctx->uses_revert || (within != NULL && within->uses_revert) ||
 			(inline_style != NULL && inline_style->uses_revert)) {
 		/* Need to track UA and USER origin styles for revert. */
 		state.revert = calloc(CSS_ORIGIN_AUTHOR, sizeof(*state.revert));
@@ -1262,6 +1277,23 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 			if (error != CSS_OK)
 				goto cleanup;
 		}
+	}
+
+	/* The rules for the host in its shadow root */
+	for (i = 0; within != NULL && i < within->n_sheets; i++) {
+		const css_select_sheet s = within->sheets[i];
+
+		if (s.origin != CSS_ORIGIN_AUTHOR || s.sheet->disabled ||
+				!mq__list_match(s.media, unit_ctx, media,
+				&within->str))
+			continue;
+		state.host = node;
+		state.from_within = true;
+		error = select_from_sheet(within, s.sheet, s.origin, &state);
+		state.host = NULL;
+		state.from_within = false;
+		if (error != CSS_OK)
+			goto cleanup;
 	}
 
 	/* Consider any inline style for the node */
@@ -2323,6 +2355,44 @@ enum chain_result {
 	CHAIN_FAILS
 };
 
+/** Match ":host" at the head of a chain for a node in the shadow tree */
+static css_error match_host_above(css_select_ctx *ctx, css_combinator comb,
+		const css_selector *selector, css_select_state *state,
+		void *node, enum chain_result *result)
+{
+	void *n = node, *parent = NULL, *host = NULL, *had = state->host;
+	bool match = false;
+	css_error error;
+
+	*result = CHAIN_FAILS;
+	/* it has neither ancestors nor siblings here */
+	if (selector->data.comb != CSS_COMBINATOR_NONE ||
+			(comb != CSS_COMBINATOR_ANCESTOR &&
+			comb != CSS_COMBINATOR_PARENT))
+		return CSS_OK;
+	while (true) {
+		error = state->handler->parent_node(state->pw, n, &parent);
+		if (error != CSS_OK)
+			return error;
+		if (parent == NULL)
+			break;
+		if (comb == CSS_COMBINATOR_PARENT) {
+			*result = CHAIN_FAILS_HERE;
+			return CSS_OK;
+		}
+		n = parent;
+	}
+	error = state->handler->node_shadow_host(state->pw, n, &host);
+	if (error != CSS_OK || host == NULL)
+		return error;
+	state->host = host;
+	error = match_compound(ctx, host, selector, state, &match);
+	state->host = had;
+	if (match)
+		*result = CHAIN_MATCHES;
+	return error;
+}
+
 /**
  * Match the combinators of a chain from a node whose compound matched
  *
@@ -2353,6 +2423,11 @@ static css_error match_combinators(css_select_ctx *ctx, const css_selector *s,
 		*result = CHAIN_MATCHES;
 		return CSS_OK;
 	}
+
+	if (state->handler->node_shadow_host != NULL &&
+			css__host_detail(s->combinator) != NULL)
+		return match_host_above(ctx, comb, s->combinator, state, node,
+				result);
 
 	may_optimise &= (comb == CSS_COMBINATOR_ANCESTOR ||
 			comb == CSS_COMBINATOR_PARENT);
@@ -2441,6 +2516,11 @@ css_error match_selector_chain(css_select_ctx *ctx,
 	fprintf(stderr, "\n");
 #endif
 
+	/* The host is not one of the tree whose rules these are */
+	if (state->from_within && (css__host_detail(selector) == NULL ||
+			selector->data.comb != CSS_COMBINATOR_NONE))
+		return CSS_OK;
+
 	/* Match the details of the first selector in the chain.
 	 *
 	 * Note that pseudo elements will only appear as details of
@@ -2473,7 +2553,10 @@ css_error match_selector_chain(css_select_ctx *ctx,
 
 	/* If we got here, then the entire selector chain matched, so cascade */
 	state->current_specificity = selector->specificity;
-	state->current_layer = css__layer_of(&ctx->layers, selector->rule);
+	/* Those from within come after the page's own, important ones before,
+	 * as if in a layer below all (Cascade 5, 6.1) */
+	state->current_layer = state->from_within ? 0 :
+			css__layer_of(&ctx->layers, selector->rule);
 
 	/* Ensure that the appropriate computed style exists */
 	if (state->results->styles[pseudo] == NULL) {
@@ -3219,6 +3302,13 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 	}
 	case CSS_SELECTOR_ANCHOR:
 		*match = node == state->anchor;
+		break;
+	case CSS_SELECTOR_HOST:
+		*match = state->host != NULL && node == state->host;
+		if (*match && detail->value.list->n != 0)
+			error = match_in_list(ctx, node,
+					detail->value.list->selectors[0],
+					state, match);
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 		*match = true;

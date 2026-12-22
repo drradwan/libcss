@@ -49,7 +49,8 @@ typedef enum css_selector_type {
 	CSS_SELECTOR_LIST,	/**< :is(), :where(), or :not() if negated */
 	CSS_SELECTOR_HAS,	/**< :has(): the list's selectors begin with an
 				 * anchor, which stands for the element */
-	CSS_SELECTOR_ANCHOR
+	CSS_SELECTOR_ANCHOR,
+	CSS_SELECTOR_HOST	/**< :host, or :host() if its list has one */
 } css_selector_type;
 
 typedef enum css_combinator {
@@ -340,6 +341,21 @@ static inline const css_selector *css__sole_selector(
 	return detail->type == CSS_SELECTOR_LIST && detail->negate == 0 &&
 			detail->value.list->n == 1 ?
 			detail->value.list->selectors[0] : NULL;
+}
+
+/** Whether the compound of a selector has :host: only that matches a host from
+ * within (CSS Scoping 3, 3.2) */
+static inline const css_selector_detail *css__host_detail(
+		const css_selector *selector)
+{
+	const css_selector_detail *d = &selector->data;
+
+	while (d->type != CSS_SELECTOR_HOST || d->negate != 0) {
+		if (d->next == 0)
+			return NULL;
+		d++;
+	}
+	return d;
 }
 
 /** Whether a selector is the anchor that those of :has() begin with */

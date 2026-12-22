@@ -73,7 +73,11 @@ enum css_select_scope {
 	CSS_SCOPE_SIBLINGS    = 1 << 2,
 	/** Those that are asked what they have in or after them: the answers
 	 * told to node_has_answer() may be others */
-	CSS_SCOPE_RELATIVE    = 1 << 3
+	CSS_SCOPE_RELATIVE    = 1 << 3,
+	/** The host of the shadow root whose sheets these are */
+	CSS_SCOPE_HOST        = 1 << 4,
+	/** All in that root, if the name is the host's */
+	CSS_SCOPE_HOST_TREE   = 1 << 5
 };
 
 typedef enum css_select_handler_version {
@@ -195,6 +199,14 @@ typedef struct css_select_handler {
 	 * NULL if no element :has() anything */
 	css_error (*first_child_node)(void *pw, void *node, void **child);
 	css_error (*next_sibling_node)(void *pw, void *node, void **sibling);
+
+	/** The host of the shadow root that a node is right below, or NULL; NULL
+	 * if there are no shadow roots */
+	css_error (*node_shadow_host)(void *pw, void *node, void **host);
+	/** The selection context of the shadow root a node is the host of, or
+	 * NULL; as above */
+	css_error (*node_shadow_sheets)(void *pw, void *node,
+			css_select_ctx **sheets);
 
 	/** The answer told before for a node and a :has(), if it still holds.
 	 * NULL, as the next, if they are not kept. */

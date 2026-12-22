@@ -1813,7 +1813,29 @@ static css_error parseRelativeSelector(css_language *c,
 }
 
 /**
- * Read the rest of :is(), :where(), :not() or :has()
+ * The detail of :host or :host()
+ *
+ * \param list  Of its one argument, or NULL; the detail takes the reference
+ */
+static css_error addHost(css_language *c, css_qname *qname,
+		css_selector_list *list, css_selector_detail *specific)
+{
+	css_selector_detail_value value = { .list = list };
+
+	if (list == NULL) {
+		value.list = calloc(1, sizeof(*list));
+		if (value.list == NULL)
+			return CSS_NOMEM;
+		value.list->refcnt = 1;
+	}
+	value.list->specificity += CSS_SPECIFICITY_C;
+	return css__stylesheet_selector_detail_init(c->sheet,
+			CSS_SELECTOR_HOST, qname, value,
+			CSS_SELECTOR_DETAIL_VALUE_LIST, false, specific);
+}
+
+/**
+ * Read the rest of :is(), :where(), :not(), :has() or :host()
  *
  * :is() and :where() forget what is invalid in their lists; an invalid one in
  * :not() or :has() makes all of it invalid (Selectors 4, 4.2, 4.3 and 4.5).
@@ -1861,13 +1883,20 @@ static css_error parseSelectorArguments(css_language *c,
 						selector);
 		}
 		parserutils_vector_destroy(part);
-		if (error == CSS_INVALID && function != NOT && function != HAS)
+		/* :host() is of one compound */
+		if (error == CSS_OK && function == HOST && (list->n != 1 ||
+				list->selectors[0]->combinator != NULL))
+			error = CSS_INVALID;
+		if (error == CSS_INVALID && function != NOT &&
+				function != HAS && function != HOST)
 			error = CSS_OK;
 	}
 	c->selector_depth--;
 	if (function == HAS)
 		c->in_has = false;
-	if (error == CSS_OK) {
+	if (error == CSS_OK && function == HOST) {
+		error = addHost(c, qname, list, specific);
+	} else if (error == CSS_OK) {
 		if (function == WHERE)
 			list->specificity = 0;
 		value.list = list;
@@ -1932,6 +1961,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 		{ WHERE, CSS_SELECTOR_PSEUDO_CLASS },
 		{ MATCHES, CSS_SELECTOR_PSEUDO_CLASS },
 		{ HAS, CSS_SELECTOR_PSEUDO_CLASS },
+		{ HOST, CSS_SELECTOR_PSEUDO_CLASS },
 		{ FOCUS_VISIBLE, CSS_SELECTOR_PSEUDO_CLASS },
 		{ ANY_LINK, CSS_SELECTOR_PSEUDO_CLASS },
 		{ DEFINED, CSS_SELECTOR_PSEUDO_CLASS },
@@ -2003,6 +2033,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 			pseudo_lut[lut_idx].index == IS ||
 			pseudo_lut[lut_idx].index == WHERE ||
 			pseudo_lut[lut_idx].index == HAS ||
+			pseudo_lut[lut_idx].index == HOST ||
 			pseudo_lut[lut_idx].index == MATCHES))
 		return CSS_INVALID;
 
@@ -2017,6 +2048,10 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 		qname.name = c->strings[FOCUS];
 	else if (pseudo_lut[lut_idx].index == ANY_LINK)
 		qname.name = c->strings[LINK];
+
+	if (token->type == CSS_TOKEN_IDENT &&
+			pseudo_lut[lut_idx].index == HOST)
+		return addHost(c, &qname, NULL, specific);
 
 	if (token->type == CSS_TOKEN_FUNCTION) {
 		int fun_type = pseudo_lut[lut_idx].index;
@@ -2044,7 +2079,8 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 
 			value_type = CSS_SELECTOR_DETAIL_VALUE_NTH;
 		} else if (fun_type == IS || fun_type == WHERE ||
-				fun_type == MATCHES || fun_type == HAS) {
+				fun_type == MATCHES || fun_type == HAS ||
+				fun_type == HOST) {
 			return parseSelectorArguments(c, vector, ctx,
 					&qname, fun_type, specific);
 		} else if (fun_type == NOT) {
