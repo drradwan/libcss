@@ -420,6 +420,61 @@ static css_error font_face_parse_font_weight(css_language *c,
 	return error;
 }
 
+static css_error font_face_parse_font_stretch(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_font_face *font_face)
+{
+	/* CSS Fonts 4, 2.4 */
+	static const struct {
+		const char *name;
+		int percent;
+	} names[] = {
+		{ "normal", 100 }, { "ultra-condensed", 50 },
+		{ "extra-condensed", 62 }, { "condensed", 75 },
+		{ "semi-condensed", 87 }, { "semi-expanded", 112 },
+		{ "expanded", 125 }, { "extra-expanded", 150 },
+		{ "ultra-expanded", 200 }, { "auto", 100 }
+	};
+	int widths[2] = { 100, 100 }, n;
+	size_t i;
+
+	/* [ PERCENTAGE | IDENT ]{1,2} */
+	for (n = 0; n < 2; n++) {
+		const css_token *token;
+
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_peek(vector, *ctx);
+		if (token == NULL)
+			break;
+		if (token->type == CSS_TOKEN_PERCENTAGE) {
+			size_t consumed = 0;
+			css_fixed num = css__number_from_lwc_string(token->idata,
+					false, &consumed);
+
+			if (num < 0 || num > INTTOFIX(1000))
+				break;
+			widths[n] = FIXTOINT(num);
+		} else if (token->type == CSS_TOKEN_IDENT) {
+			for (i = 0; i < sizeof(names) / sizeof(*names); i++)
+				if (is_format(token->idata, names[i].name))
+					break;
+			if (i == sizeof(names) / sizeof(*names))
+				break;
+			widths[n] = names[i].percent;
+		} else {
+			break;
+		}
+		parserutils_vector_iterate(vector, ctx);
+	}
+	if (n == 0)
+		return CSS_INVALID;
+	if (n == 1)
+		widths[1] = widths[0];
+	font_face->stretch_min = least(widths[0], widths[1]);
+	font_face->stretch_max = most(widths[0], widths[1]);
+	return CSS_OK;
+}
+
 /** Read hexadecimal digits, and after them '?', which stand for any */
 static bool read_hex(const char **at, const char *end, uint32_t *first,
 		uint32_t *last)
@@ -550,6 +605,9 @@ css_error css__parse_font_descriptor(css_language *c,
 			c->strings[FONT_WEIGHT], &match) == lwc_error_ok &&
 			match) {
 		return font_face_parse_font_weight(c, vector, ctx, font_face);
+	} else if (is_format(descriptor->idata, "font-stretch") ||
+			is_format(descriptor->idata, "font-width")) {
+		return font_face_parse_font_stretch(c, vector, ctx, font_face);
 	} else if (is_format(descriptor->idata, "unicode-range")) {
 		return font_face_parse_unicode_range(c, vector, ctx, font_face);
 	}

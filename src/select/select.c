@@ -1631,6 +1631,65 @@ css_error css_media_query_matches(const char *query, size_t len,
 	return error;
 }
 
+/** What css_stylesheet_each_font_face() goes through the rules with */
+struct each_face {
+	const css_unit_ctx *unit_ctx;
+	const css_media *media;
+	const css_select_strings *str;
+	void (*found)(const css_font_face *face, void *pw);
+	void *pw;
+};
+
+static void each_face_of(const css_rule *rule, const struct each_face *each)
+{
+	for (; rule != NULL; rule = rule->next) {
+		if (rule->type == CSS_RULE_FONT_FACE) {
+			const css_font_face *face =
+				((const css_rule_font_face *) rule)->font_face;
+
+			/* without both it is none (CSS Fonts 4, 4.1) */
+			if (face != NULL && face->font_family != NULL &&
+					face->n_srcs > 0)
+				each->found(face, each->pw);
+		} else if (rule->type == CSS_RULE_MEDIA) {
+			const css_rule_media *group =
+					(const css_rule_media *) rule;
+
+			if (mq__list_match(group->media, each->unit_ctx,
+					each->media, each->str))
+				each_face_of(group->first_child, each);
+		} else if (rule->type == CSS_RULE_IMPORT) {
+			const css_rule_import *import =
+					(const css_rule_import *) rule;
+
+			if (import->sheet != NULL && mq__list_match(
+					import->media, each->unit_ctx,
+					each->media, each->str))
+				each_face_of(import->sheet->rule_list, each);
+		}
+	}
+}
+
+/* Exported function documented in libcss/select.h */
+css_error css_stylesheet_each_font_face(const css_stylesheet *sheet,
+		const css_unit_ctx *unit_ctx, const css_media *media,
+		void (*found)(const css_font_face *face, void *pw), void *pw)
+{
+	css_select_strings str;
+	const struct each_face each = { unit_ctx, media, &str, found, pw };
+	css_error error;
+
+	if (sheet == NULL || unit_ctx == NULL || media == NULL || found == NULL)
+		return CSS_BADPARM;
+
+	memset(&str, 0, sizeof(str));
+	error = css_select_strings_intern(&str);
+	if (error == CSS_OK)
+		each_face_of(sheet->rule_list, &each);
+	css_select_strings_unref(&str);
+	return error;
+}
+
 /**
  * Destroy a selection result set
  *

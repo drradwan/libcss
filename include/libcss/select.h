@@ -446,6 +446,21 @@ css_error css_media_query_matches(const char *query, size_t len,
 		const css_unit_ctx *unit_ctx, const css_media *media,
 		bool *match);
 
+/**
+ * Go through the font faces of a stylesheet that hold for a medium, also those
+ * within its groups (as @media) and of the sheets it imports
+ *
+ * \param[in] sheet     The stylesheet
+ * \param[in] unit_ctx  Unit conversion context
+ * \param[in] media     Currently active media specification
+ * \param[in] found     Called with each, in order; it is the sheet's
+ * \param[in] pw        Passed to it
+ * \return CSS_OK on success, appropriate error otherwise
+ */
+css_error css_stylesheet_each_font_face(const css_stylesheet *sheet,
+		const css_unit_ctx *unit_ctx, const css_media *media,
+		void (*found)(const css_font_face *face, void *pw), void *pw);
+
 css_error css_select_font_faces(css_select_ctx *ctx,
 		const css_media *media,
 		const css_unit_ctx *unit_ctx,

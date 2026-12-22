@@ -28,7 +28,8 @@ static const css_font_face default_font_face = {
 	NULL,
 	0,
 	{ (CSS_FONT_WEIGHT_NORMAL << 2) | CSS_FONT_STYLE_NORMAL },
-	400, 400,
+	0, 0,
+	100, 100,
 	NULL,
 	0
 };
@@ -136,6 +137,13 @@ void css_font_face_weights(const css_font_face *font_face, int *min, int *max)
 {
 	*min = font_face->weight_min;
 	*max = font_face->weight_max;
+}
+
+/* Exported function documented in libcss/font_face.h */
+void css_font_face_stretch(const css_font_face *font_face, int *min, int *max)
+{
+	*min = font_face->stretch_min;
+	*max = font_face->stretch_max;
 }
 
 /**

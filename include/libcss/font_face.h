@@ -87,8 +87,13 @@ typedef struct css_unicode_range {
 void css_font_face_unicode_ranges(const css_font_face *font_face,
 		const css_unicode_range **ranges, uint32_t *count);
 
-/** The weights a face is for, from 1 to 1000; both are the same for one */
+/** The weights a face is for, from 1 to 1000; both are the same for one, and 0 if
+ * it does not say, which means those that its font has */
 void css_font_face_weights(const css_font_face *font_face, int *min,
+		int *max);
+
+/** The widths a face is for, in percent of the normal one (its font-stretch) */
+void css_font_face_stretch(const css_font_face *font_face, int *min,
 		int *max);
 
 uint8_t css_font_face_font_style(const css_font_face *font_face);

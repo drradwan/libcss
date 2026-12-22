@@ -36,8 +36,10 @@ struct css_font_face {
 	 */
 	uint8_t bits[1];
 
-	/* The weights it is for, where bits has the nearest to the first */
+	/* The weights it is for, where bits has the nearest to the first; 0 if
+	 * it does not say */
 	uint16_t weight_min, weight_max;
+	uint16_t stretch_min, stretch_max;	/* percent */
 
 	css_unicode_range *ranges;	/* NULL for all characters */
 	uint32_t n_ranges;
