@@ -136,7 +136,7 @@ static void rank_in(css_layer_ranks *ranks, lwc_string *outer, uint32_t *next)
 /* documented in layer.h */
 css_error css__layers_rank(css_layer_ranks *ranks)
 {
-	uint32_t next = 1;
+	uint32_t next = CSS_LAYER_PAGE;
 
 	rank_in(ranks, NULL, &next);
 	ranks->ready = true;

@@ -1067,6 +1067,24 @@ static css_error css__ensure_share(css_select_ctx *ctx, const css_media *media,
 	return error;
 }
 
+/** Know the order of the layers in the sheets of a context */
+static css_error rank_layers(css_select_ctx *ctx, const css_select_state *state)
+{
+	uint32_t i;
+
+	if (ctx->layers.ready)
+		return CSS_OK;
+	for (i = 0; i < ctx->n_sheets; i++) {
+		css_error error = css__layers_add_sheet(&ctx->layers,
+				ctx->sheets[i].sheet, state->unit_ctx,
+				state->media, &ctx->str);
+
+		if (error != CSS_OK)
+			return error;
+	}
+	return css__layers_rank(&ctx->layers);
+}
+
 /**
  * Select a style for the given node
  *
@@ -1197,18 +1215,11 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		}
 	}
 
-	if (ctx->layers.ready == false) {
-		for (i = 0; i < ctx->n_sheets; i++) {
-			error = css__layers_add_sheet(&ctx->layers,
-					ctx->sheets[i].sheet, state.unit_ctx,
-					state.media, &ctx->str);
-			if (error != CSS_OK)
-				goto cleanup;
-		}
-		error = css__layers_rank(&ctx->layers);
-		if (error != CSS_OK)
-			goto cleanup;
-	}
+	error = rank_layers(ctx, &state);
+	if (error == CSS_OK && within != NULL)
+		error = rank_layers(within, &state);
+	if (error != CSS_OK)
+		goto cleanup;
 
 	/* Not sharing; need to select. */
 	memset(state.props, 0, sizeof(state.props));
@@ -2553,10 +2564,9 @@ css_error match_selector_chain(css_select_ctx *ctx,
 
 	/* If we got here, then the entire selector chain matched, so cascade */
 	state->current_specificity = selector->specificity;
-	/* Those from within come after the page's own, important ones before,
-	 * as if in a layer below all (Cascade 5, 6.1) */
-	state->current_layer = state->from_within ? 0 :
-			css__layer_of(&ctx->layers, selector->rule);
+	state->current_layer = css__layer_of(&ctx->layers, selector->rule);
+	if (state->from_within)
+		state->current_layer = css__layer_within(state->current_layer);
 
 	/* Ensure that the appropriate computed style exists */
 	if (state->results->styles[pseudo] == NULL) {
@@ -3381,6 +3391,11 @@ bool css__outranks_existing(uint16_t op, bool important, css_select_state *state
 static bool outranks_in_origin(const prop_state *existing, bool important,
 		const css_select_state *state)
 {
+	const bool page = state->current_layer >= CSS_LAYER_PAGE;
+
+	/* The style attribute is the page's too */
+	if (page != (existing->layer >= CSS_LAYER_PAGE))
+		return page != important;
 	/* A style attribute is above all layers, important or not (Cascade 5,
 	 * 6.1); the last layer wins, but of what is important the first */
 	if (existing->layer != state->current_layer &&

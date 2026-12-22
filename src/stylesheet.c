@@ -1000,9 +1000,9 @@ css_selector_list *css_selector_list_ref(css_selector_list *list)
 }
 
 /* Exported function documented in libcss/select.h */
-bool css_selector_list_is_last_ref(const css_selector_list *list)
+bool css_selector_list_is_gone(const css_selector_list *list)
 {
-	return list->refcnt == 1;
+	return list->gone;
 }
 
 /* Exported function documented in libcss/select.h */
@@ -1044,6 +1044,7 @@ css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 				lwc_string_unref(detail->value.string);
 			} else if (detail->value_type ==
 					CSS_SELECTOR_DETAIL_VALUE_LIST) {
+				detail->value.list->gone = true;
 				css__selector_list_unref(sheet,
 						detail->value.list);
 			}

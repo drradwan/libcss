@@ -21,6 +21,18 @@
 
 /** Of a rule that is in no layer */
 #define CSS_LAYER_NONE 0xffff
+/** The first rank in a page's sheets; those below are of rules for a host from
+ * its shadow root, which come before all of the page's (Cascade 5, 6.1) */
+#define CSS_LAYER_PAGE 0x4000
+
+/** The rank of a rule from within, of what it is among its own sheets */
+static inline uint16_t css__layer_within(uint16_t rank)
+{
+	if (rank == CSS_LAYER_NONE)
+		return CSS_LAYER_PAGE - 1;
+	rank -= CSS_LAYER_PAGE;
+	return rank < CSS_LAYER_PAGE - 2 ? rank : CSS_LAYER_PAGE - 2;
+}
 
 typedef struct css_layer_ranks {
 	bool ready;

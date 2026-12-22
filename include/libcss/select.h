@@ -391,8 +391,8 @@ css_error css_select_has(css_select_ctx *ctx, void *node,
 
 css_selector_list *css_selector_list_ref(css_selector_list *list);
 void css_selector_list_unref(css_selector_list *list);
-/** Whether a reference is the only one: the rule has gone */
-bool css_selector_list_is_last_ref(const css_selector_list *list);
+/** Whether the rule it was of has gone */
+bool css_selector_list_is_gone(const css_selector_list *list);
 
 /**
  * Forget which styles were selected for which kinds of elements

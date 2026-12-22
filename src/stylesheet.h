@@ -71,6 +71,8 @@ typedef enum css_selector_detail_value_type {
 struct css_selector_list {
 	uint32_t refcnt;
 	uint32_t specificity;		/**< What it adds to its selector's */
+	bool gone;			/**< Its rule has: only clients that
+					 * keep answers have references */
 	uint32_t n;			/**< May be 0: then nothing matches */
 	css_selector **selectors;
 };
@@ -348,14 +350,23 @@ static inline const css_selector *css__sole_selector(
 static inline const css_selector_detail *css__host_detail(
 		const css_selector *selector)
 {
-	const css_selector_detail *d = &selector->data;
+	const css_selector_detail *d = &selector->data, *host = NULL;
 
-	while (d->type != CSS_SELECTOR_HOST || d->negate != 0) {
-		if (d->next == 0)
-			return NULL;
+	/* a type, class, id or attribute beside it: a host has none here */
+	if (lwc_string_length(d->qname.name) != 1 ||
+			lwc_string_data(d->qname.name)[0] != '*')
+		return NULL;
+	while (d->next != 0) {
 		d++;
+		if (d->type == CSS_SELECTOR_HOST && d->negate == 0)
+			host = d;
+		else if (d->type == CSS_SELECTOR_CLASS ||
+				d->type == CSS_SELECTOR_ID ||
+				(d->type >= CSS_SELECTOR_ATTRIBUTE &&
+				d->type <= CSS_SELECTOR_ATTRIBUTE_SUBSTRING))
+			return NULL;
 	}
-	return d;
+	return host;
 }
 
 /** Whether a selector is the anchor that those of :has() begin with */
