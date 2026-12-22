@@ -839,6 +839,7 @@ GRID(grid_row_start, line, "auto")
 GRID(grid_row_end, line, "auto")
 GRID(grid_column_start, line, "auto")
 GRID(grid_column_end, line, "auto")
+GRID(container_name, line, "none")
 
 /* ── The table of properties ───────────────────────────────────────────── */
 
@@ -978,6 +979,9 @@ static const struct property {
 		grid_column_end),
 	K(GRID_AUTO_FLOW, "grid-auto-flow", grid_auto_flow,
 		"row|column|row dense|column dense"),
+	K(CONTAINER_TYPE, "container-type", container_type,
+		"normal|size|inline-size"),
+	O(CONTAINER_NAME, "container-name", container_name),
 	L(HEIGHT, "height", height, "#|auto"),
 	K(JUSTIFY_CONTENT, "justify-content", justify_content, "flex-start|"
 		"flex-end|center|space-between|space-around|space-evenly|"
@@ -1182,7 +1186,7 @@ enum join {
 	ALL_SAME,	/**< one for each side of a border, if they are alike */
 	LIST,		/**< one after the other */
 	ONE_OR_TWO,	/**< the second only if it differs */
-	SLASH,		/**< with slashes between them */
+	SLASH, NAME_TYPE,		/**< with slashes between them */
 	TEMPLATE,	/**< rows / columns, if the rest is as it was at first */
 	FONT,
 	BACKGROUND
@@ -1258,6 +1262,8 @@ static const struct shorthand {
 	{ "gap", ONE_OR_TWO, 2, { CSS_PROP_ROW_GAP, CSS_PROP_COLUMN_GAP } },
 	{ "grid-row", SLASH, 2, { CSS_PROP_GRID_ROW_START,
 		CSS_PROP_GRID_ROW_END } },
+	{ "container", NAME_TYPE, 2, { CSS_PROP_CONTAINER_NAME,
+		CSS_PROP_CONTAINER_TYPE } },
 	{ "grid-column", SLASH, 2, { CSS_PROP_GRID_COLUMN_START,
 		CSS_PROP_GRID_COLUMN_END } },
 	{ "place-content", ONE_OR_TWO, 2, { CSS_PROP_ALIGN_CONTENT,
@@ -1398,6 +1404,13 @@ char *css_shorthand_text(uint32_t property, const char * const *values)
 			if (i > 0)
 				css__text_str(&b, " / ");
 			css__text_str(&b, values[i]);
+		}
+		break;
+	case NAME_TYPE:
+		css__text_str(&b, values[0]);
+		if (strcmp(values[1], "normal") != 0) {
+			css__text_str(&b, " / ");
+			css__text_str(&b, values[1]);
 		}
 		break;
 	case TEMPLATE:

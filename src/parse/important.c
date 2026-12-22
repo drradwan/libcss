@@ -136,6 +136,7 @@ void css__make_style_important(css_style *style)
 			case CSS_PROP_GRID_ROW_END:
 			case CSS_PROP_GRID_COLUMN_START:
 			case CSS_PROP_GRID_COLUMN_END:
+			case CSS_PROP_CONTAINER_NAME:
 				if (value == GRID_SET)
 					offset++; /* string table entry */
 				break;

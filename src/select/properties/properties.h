@@ -100,6 +100,8 @@ PROPERTY_FUNCS(grid_column_start);
 PROPERTY_FUNCS(grid_column_end);
 PROPERTY_FUNCS(justify_items);
 PROPERTY_FUNCS(justify_self);
+PROPERTY_FUNCS(container_type);
+PROPERTY_FUNCS(container_name);
 PROPERTY_FUNCS(left);
 PROPERTY_FUNCS(letter_spacing);
 PROPERTY_FUNCS(line_height);

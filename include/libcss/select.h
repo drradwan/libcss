@@ -83,6 +83,19 @@ enum css_select_scope {
 	CSS_SCOPE_RELATIVE_BELOW = 1 << 6
 };
 
+/** The sizes of a container that a rule asks for */
+enum css_container_axes {
+	CSS_CONTAINER_INLINE = 1 << 0,
+	CSS_CONTAINER_BLOCK  = 1 << 1
+};
+
+/** A container that was found for an element */
+typedef struct css_container {
+	const css_computed_style *style;
+	bool known;	/**< It has been laid out, with this */
+	css_fixed width, height;	/**< content box, in CSS px */
+} css_container;
+
 typedef enum css_select_handler_version {
 	CSS_SELECT_HANDLER_VERSION_1 = 1
 } css_select_handler_version;
@@ -219,6 +232,20 @@ typedef struct css_select_handler {
 	 * reference to the list */
 	css_error (*node_has_answer)(void *pw, void *node,
 			css_selector_list *list, bool match);
+
+	/**
+	 * Find what an @container rule asks for a node (Containment 3, 3.4): the
+	 * nearest element above it in the flat tree with that name, and a
+	 * container-type for these sizes. The client selects styles again
+	 * when the answer is another. NULL if there are no containers.
+	 *
+	 * \param itself  Whether it can be the node: for its pseudo-elements
+	 * \param name    NULL for any
+	 * \param axes    Of enum css_container_axes, or 0 for any type
+	 */
+	css_error (*node_container)(void *pw, void *node, bool itself,
+			lwc_string *name, uint32_t axes, bool *found,
+			css_container *container);
 } css_select_handler;
 
 /**

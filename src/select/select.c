@@ -2513,6 +2513,54 @@ static css_error match_combinators(css_select_ctx *ctx, const css_selector *s,
 	}
 }
 
+/**
+ * Whether the containers of an element are as the @container rules around a
+ * rule ask
+ */
+static css_error match_containers(css_select_ctx *ctx, const css_rule *rule,
+		css_pseudo_element pseudo, css_select_state *state,
+		bool *match)
+{
+	*match = true;
+	for (; rule != NULL && *match; rule = rule->ptype !=
+			CSS_RULE_PARENT_STYLESHEET ? rule->parent : NULL) {
+		const css_container_query *q = rule->type == CSS_RULE_MEDIA ?
+				((const css_rule_media *) rule)->container :
+				NULL;
+		css_container found = { NULL, false, 0, 0 };
+		css_error error;
+
+		if (q == NULL)
+			continue;
+		*match = false;
+		if (state->handler->node_container == NULL)
+			return CSS_OK;
+		/* The children of one parent have the same containers, but
+		 * each is its own pseudo-elements' */
+		if (pseudo == CSS_PSEUDO_ELEMENT_NONE)
+			state->depends_on_parent = true;
+		else
+			state->depends_on_siblings = true;
+		error = state->handler->node_container(state->pw, state->node,
+				pseudo != CSS_PSEUDO_ELEMENT_NONE, q->name,
+				q->axes, match, &found);
+		if (error != CSS_OK)
+			return error;
+		if (*match && q->query != NULL) {
+			css_media size = *state->media;
+			css_unit_ctx units = *state->unit_ctx;
+
+			size.width = found.width;
+			size.height = found.height;
+			units.container_style = found.style;
+			*match = (found.known || q->axes == 0) &&
+					mq__list_match(q->query, &units, &size,
+					&ctx->str);
+		}
+	}
+	return CSS_OK;
+}
+
 css_error match_selector_chain(css_select_ctx *ctx,
 		const css_selector *selector, css_select_state *state)
 {
@@ -2561,6 +2609,10 @@ css_error match_selector_chain(css_select_ctx *ctx,
 				(pseudo == CSS_PSEUDO_ELEMENT_NONE);
 		return CSS_OK;
 	}
+
+	error = match_containers(ctx, selector->rule, pseudo, state, &match);
+	if (error != CSS_OK || match == false)
+		return error;
 
 	/* If we got here, then the entire selector chain matched, so cascade */
 	state->current_specificity = selector->specificity;

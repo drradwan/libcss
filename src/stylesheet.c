@@ -1347,6 +1347,11 @@ css_error css__stylesheet_rule_destroy(css_stylesheet *sheet, css_rule *rule)
 		}
 		free(media->names);
 		free(media->condition);
+		if (media->container != NULL) {
+			lwc_string_unref(media->container->name);
+			css__mq_query_destroy(media->container->query);
+			free(media->container);
+		}
 
 		for (c = media->first_child; c != NULL; c = d) {
 			d = c->next;

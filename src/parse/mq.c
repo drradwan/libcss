@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include <libcss/fpmath.h>
+#include <libcss/select.h>
 
 #include "stylesheet.h"
 #include "bytecode/bytecode.h"
@@ -1090,6 +1091,84 @@ css_error css__mq_parse_media_list(lwc_string **strings,
 
 	*media = result;
 
+	return CSS_OK;
+}
+
+/** Name a container's features as media's are; others stay unknown */
+static css_error mq_name_container_features(css_mq_cond *cond, uint32_t *axes)
+{
+	static const struct {
+		const char *name, *as;
+		uint32_t axes;
+	} features[] = {
+		{ "width", "width", CSS_CONTAINER_INLINE },
+		{ "inline-size", "width", CSS_CONTAINER_INLINE },
+		{ "height", "height", CSS_CONTAINER_BLOCK },
+		{ "block-size", "height", CSS_CONTAINER_BLOCK },
+		{ "aspect-ratio", "aspect-ratio",
+			CSS_CONTAINER_INLINE | CSS_CONTAINER_BLOCK },
+		{ "orientation", "orientation",
+			CSS_CONTAINER_INLINE | CSS_CONTAINER_BLOCK }
+	};
+	uint32_t i;
+	size_t j;
+
+	for (i = 0; i < cond->nparts; i++) {
+		css_mq_cond_or_feature *part = cond->parts[i];
+		const char *as = "";
+		lwc_string *name;
+
+		if (part->type == CSS_MQ_COND) {
+			css_error error = mq_name_container_features(
+					part->data.cond, axes);
+
+			if (error != CSS_OK)
+				return error;
+		}
+		if (part->type != CSS_MQ_FEATURE)
+			continue;
+		for (j = 0; j < N_ELEMENTS(features); j++) {
+			name = part->data.feat->name;
+			if (strlen(features[j].name) == lwc_string_length(
+					name) && memcmp(features[j].name,
+					lwc_string_data(name),
+					lwc_string_length(name)) == 0) {
+				as = features[j].as;
+				*axes |= features[j].axes;
+			}
+		}
+		if (lwc_intern_string(as, strlen(as), &name) != lwc_error_ok)
+			return CSS_NOMEM;
+		lwc_string_unref(part->data.feat->name);
+		part->data.feat->name = name;
+	}
+	return CSS_OK;
+}
+
+/* documented in mq.h */
+css_error css__mq_parse_container(lwc_string **strings,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_mq_query **query, uint32_t *axes)
+{
+	css_mq_query *result = calloc(1, sizeof(*result));
+	css_error error;
+
+	if (result == NULL)
+		return CSS_NOMEM;
+	*axes = 0;
+	result->type = CSS_MEDIA_ALL;
+	error = mq_parse_condition(strings, vector, ctx, true, 0,
+			&result->cond);
+	consumeWhitespace(vector, ctx);
+	if (error == CSS_OK && parserutils_vector_peek(vector, *ctx) != NULL)
+		error = CSS_INVALID;
+	if (error == CSS_OK)
+		error = mq_name_container_features(result->cond, axes);
+	if (error != CSS_OK) {
+		css__mq_query_destroy(result);
+		return error;
+	}
+	*query = result;
 	return CSS_OK;
 }
 

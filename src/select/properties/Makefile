@@ -68,6 +68,7 @@ height.c \
 justify_content.c \
 justify_items.c \
 justify_self.c \
+container_type.c \
 grid.c \
 left.c \
 letter_spacing.c \

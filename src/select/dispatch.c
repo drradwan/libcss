@@ -590,5 +590,13 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_JUSTIFY_SELF] = {
 		PROPERTY_FUNCS(justify_self),
 		0,
+	},
+	[CSS_PROP_CONTAINER_TYPE] = {
+		PROPERTY_FUNCS(container_type),
+		0,
+	},
+	[CSS_PROP_CONTAINER_NAME] = {
+		PROPERTY_FUNCS(container_name),
+		0,
 	}
 };

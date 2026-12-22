@@ -485,6 +485,8 @@ css_rule_kind css_rule_get_kind(const css_rule *rule)
 		if (group->layer != NULL)
 			return group->block ? CSS_RULE_KIND_LAYER :
 					CSS_RULE_KIND_LAYERS;
+		if (group->container != NULL)
+			return CSS_RULE_KIND_CONTAINER;
 		return group->condition != NULL ? CSS_RULE_KIND_SUPPORTS :
 				CSS_RULE_KIND_MEDIA;
 	}

@@ -298,6 +298,15 @@ css_error css__parse_grid_column_end(css_language *c,
 css_error css__parse_justify_items(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
+css_error css__parse_container(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
+css_error css__parse_container_name(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
+css_error css__parse_container_type(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
 css_error css__parse_justify_self(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
@@ -743,6 +752,8 @@ extern const uint32_t property_unit_mask[CSS_N_PROPERTIES];
 #define UNIT_MASK_GRID_COLUMN_END (0)
 #define UNIT_MASK_JUSTIFY_ITEMS (0)
 #define UNIT_MASK_JUSTIFY_SELF (0)
+#define UNIT_MASK_CONTAINER_TYPE (0)
+#define UNIT_MASK_CONTAINER_NAME (0)
 #define UNIT_MASK_JUSTIFY_CONTENT       (0)
 #define UNIT_MASK_ORDER                 (0)
 #define UNIT_MASK_BACKGROUND_SIZE       (UNIT_LENGTH | UNIT_PCT)

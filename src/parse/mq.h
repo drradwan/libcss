@@ -99,6 +99,17 @@ css_error css__mq_parse_media_list(lwc_string **strings,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_mq_query **media);
 
+/**
+ * Read the condition of an @container rule, up to the end
+ *
+ * Its features get the names of those of media: the inline size is the width.
+ *
+ * \param axes  Updated with the sizes it asks for, of enum css_container_axes
+ */
+css_error css__mq_parse_container(lwc_string **strings,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_mq_query **query, uint32_t *axes);
+
 void css__mq_query_destroy(css_mq_query *media);
 
 #endif

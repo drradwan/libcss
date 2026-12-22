@@ -1022,6 +1022,132 @@ static css_error parse_place(css_language *c, const parserutils_vector *vector,
 	return error;
 }
 
+/**
+ * Read the names of a container (Containment 3, 3.2): kept as one string
+ */
+static css_error parse_container_names(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result)
+{
+	static const char * const reserved[] = {
+		"none", "and", "or", "not", "default"
+	};
+	parserutils_buffer *names;
+	const css_token *token;
+	css_error error = CSS_OK;
+	lwc_string *all = NULL;
+	bool none = false;
+	uint32_t n = 0;
+
+	if (parserutils_buffer_create(&names) != PARSERUTILS_OK)
+		return CSS_NOMEM;
+	while (error == CSS_OK && at_end(vector, *ctx) == false) {
+		size_t i;
+
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token->type != CSS_TOKEN_IDENT || none) {
+			error = CSS_INVALID;
+			break;
+		}
+		for (i = 0; i < N_ELEMENTS(reserved) && error == CSS_OK; i++) {
+			if (strlen(reserved[i]) != lwc_string_length(
+					token->idata) || strncasecmp(
+					reserved[i], lwc_string_data(
+					token->idata), strlen(reserved[i])))
+				continue;
+			if (i == 0 && n == 0)
+				none = true;
+			else
+				error = CSS_INVALID;
+		}
+		if (error == CSS_OK && none == false) {
+			if (n > 0)
+				error = add_bytes(names, " ", 1);
+			if (error == CSS_OK)
+				error = add_bytes(names, lwc_string_data(
+						token->idata),
+						lwc_string_length(
+						token->idata));
+		}
+		n++;
+		consumeWhitespace(vector, ctx);
+	}
+	if (error == CSS_OK && n == 0)
+		error = CSS_INVALID;
+	if (error == CSS_OK && none == false && lwc_intern_string(
+			(const char *) names->data, names->length, &all) !=
+			lwc_error_ok)
+		error = CSS_NOMEM;
+	if (error == CSS_OK)
+		error = add_value(result, CSS_PROP_CONTAINER_NAME, all);
+	parserutils_buffer_destroy(names);
+	return error;
+}
+
+/** A flag value for one or both of the container properties */
+static bool container_flag(css_language *c, const parserutils_vector *vector,
+		int32_t *ctx, css_style *result, bool both, css_error *error)
+{
+	const css_token *token = parserutils_vector_peek(vector, *ctx);
+	enum flag_value flag = token != NULL ? get_css_flag_value(c, token) :
+			FLAG_VALUE__NONE;
+
+	if (flag == FLAG_VALUE__NONE)
+		return false;
+	parserutils_vector_iterate(vector, ctx);
+	*error = css_stylesheet_style_flag_value(result, flag,
+			CSS_PROP_CONTAINER_NAME);
+	if (*error == CSS_OK && both)
+		*error = css_stylesheet_style_flag_value(result, flag,
+				CSS_PROP_CONTAINER_TYPE);
+	return true;
+}
+
+css_error css__parse_container_name(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result)
+{
+	const int32_t start = *ctx;
+	css_error error;
+
+	if (container_flag(c, vector, ctx, result, false, &error) == false) {
+		error = parse_container_names(c, vector, ctx, result);
+		/* a "/" is the shorthand's */
+		if (error == CSS_OK && tokenIsChar(parserutils_vector_peek(
+				vector, *ctx), '/'))
+			error = CSS_INVALID;
+	}
+	if (error != CSS_OK)
+		*ctx = start;
+	return error;
+}
+
+css_error css__parse_container(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result)
+{
+	const int32_t start = *ctx;
+	css_error error;
+
+	if (container_flag(c, vector, ctx, result, true, &error) == false) {
+		error = parse_container_names(c, vector, ctx, result);
+		if (error == CSS_OK && tokenIsChar(parserutils_vector_peek(
+				vector, *ctx), '/')) {
+			parserutils_vector_iterate(vector, ctx);
+			consumeWhitespace(vector, ctx);
+			error = css__parse_container_type(c, vector, ctx,
+					result);
+		} else if (error == CSS_OK) {
+			error = css__stylesheet_style_appendOPV(result,
+					CSS_PROP_CONTAINER_TYPE, 0,
+					CONTAINER_TYPE_NORMAL);
+		}
+	}
+	if (error != CSS_OK)
+		*ctx = start;
+	return error;
+}
+
 #define PLACE(name) \
 	css_error css__parse_place_##name(css_language *c, \
 			const parserutils_vector *vector, int32_t *ctx, \

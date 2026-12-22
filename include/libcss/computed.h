@@ -643,6 +643,14 @@ uint8_t css_computed_grid_auto_rows(
 		const css_computed_style *style,
 		lwc_string **value);
 
+uint8_t css_computed_container_type(
+		const css_computed_style *style);
+
+/** \param names  Updated with them, with a space between */
+uint8_t css_computed_container_name(
+		const css_computed_style *style,
+		lwc_string **names);
+
 uint8_t css_computed_grid_row_start(
 		const css_computed_style *style,
 		lwc_string **value);

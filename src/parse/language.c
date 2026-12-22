@@ -417,6 +417,50 @@ static css_error addGroup(css_language *c, css_rule *parent, lwc_string *layer,
 	return CSS_OK;
 }
 
+/** Read what is after @container: a name, a condition or both */
+static css_error parseContainer(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_container_query **result)
+{
+	css_container_query *container = calloc(1, sizeof(*container));
+	const css_token *token;
+	css_error error = CSS_OK;
+	bool match = false;
+
+	if (container == NULL)
+		return CSS_NOMEM;
+	consumeWhitespace(vector, ctx);
+	token = parserutils_vector_peek(vector, *ctx);
+	if (token == NULL)
+		error = CSS_INVALID;
+	else if (token->type == CSS_TOKEN_IDENT &&
+			lwc_string_caseless_isequal(token->idata,
+			c->strings[NOT], &match) == lwc_error_ok &&
+			match == false) {
+		static const int not_names[] = { NONE, AND, OR };
+		size_t i;
+
+		for (i = 0; i < N_ELEMENTS(not_names); i++)
+			if (lwc_string_caseless_isequal(token->idata,
+					c->strings[not_names[i]], &match) ==
+					lwc_error_ok && match)
+				error = CSS_INVALID;
+		container->name = lwc_string_ref(token->idata);
+		parserutils_vector_iterate(vector, ctx);
+		consumeWhitespace(vector, ctx);
+	}
+	if (error == CSS_OK && parserutils_vector_peek(vector, *ctx) != NULL)
+		error = css__mq_parse_container(c->strings, vector, ctx,
+				&container->query, &container->axes);
+	if (error != CSS_OK) {
+		lwc_string_unref(container->name);
+		free(container);
+		return error;
+	}
+	*result = container;
+	return CSS_OK;
+}
+
 /** Have the sheet know a layer, in the one that a rule is in */
 static css_error addLayer(css_language *c, const css_rule *parent,
 		const char *name, size_t len, lwc_string **layer)
@@ -973,6 +1017,25 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 		}
 		((css_rule_media *) rule)->names = names;
 		((css_rule_media *) rule)->n_names = n;
+	} else if (lwc_string_caseless_isequal(atkeyword->idata,
+			c->strings[CONTAINER], &match) == lwc_error_ok &&
+			match) {
+		char *condition = restAsText(vector, ctx);
+		css_container_query *container;
+
+		error = parseContainer(c, vector, &ctx, &container);
+		if (error != CSS_OK) {
+			free(condition);
+			return error;
+		}
+		error = addGroup(c, parent, NULL, true, condition, &rule);
+		if (error != CSS_OK) {
+			lwc_string_unref(container->name);
+			css__mq_query_destroy(container->query);
+			free(container);
+			return error;
+		}
+		((css_rule_media *) rule)->container = container;
 	} else if (lwc_string_caseless_isequal(atkeyword->idata,
 			c->strings[FONT_FACE], &match) == lwc_error_ok &&
 			match) {

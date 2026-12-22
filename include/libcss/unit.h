@@ -66,6 +66,11 @@ typedef struct css_unit_ctx {
 	 */
 	const css_computed_style *root_style;
 	/**
+	 * For libcss itself: the style of the container whose size a
+	 * condition is compared with, else NULL.
+	 */
+	const css_computed_style *container_style;
+	/**
 	 * Optional client private word for measure callback.
 	 */
 	void *pw;

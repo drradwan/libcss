@@ -151,15 +151,26 @@ typedef struct css_rule_selector {
  * handful. Fails if larger: a page can use up the stack */
 #define CSS_MAX_RULE_DEPTH 128
 
+/** What an @container rule asks (Containment 3, 3.4) */
+typedef struct css_container_query {
+	lwc_string *name;	/**< Of the container, or NULL for any */
+	uint32_t axes;		/**< Whose size it needs, of enum
+				 * css_container_axes */
+	css_mq_query *query;	/**< Features named as those of media; NULL if
+				 * it asks only whether there is one */
+} css_container_query;
+
 typedef struct css_rule_media {
 	css_rule base;
 
-	css_mq_query *media;	/**< Of @supports and @layer: any medium */
+	css_mq_query *media;	/**< Of @supports, @layer and @container: any
+				 * medium */
+	css_container_query *container;	/**< Of @container, else NULL */
 	lwc_string *layer;	/**< The full name of the layer it is, or
 				 * NULL; the sheet has the reference */
 	lwc_string **names;	/**< Every layer it names, the same way */
 	uint32_t n_names;
-	char *condition;	/**< Of @supports and @layer: what was
+	char *condition;	/**< Of those three: what was
 				 * written after the name, else NULL */
 	bool block;		/**< It has a block: "@layer a, b;" has none */
 

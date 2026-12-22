@@ -107,7 +107,8 @@ typedef enum css_rule_kind {
 	CSS_RULE_KIND_SUPPORTS  = 12,
 	/* CSSOM gives these no number: their type is 0 */
 	CSS_RULE_KIND_LAYER     = 32,	/**< "@layer a { }" */
-	CSS_RULE_KIND_LAYERS    = 33	/**< "@layer a, b;" */
+	CSS_RULE_KIND_LAYERS    = 33,	/**< "@layer a, b;" */
+	CSS_RULE_KIND_CONTAINER = 34
 } css_rule_kind;
 
 /**

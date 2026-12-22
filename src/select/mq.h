@@ -22,6 +22,17 @@
  *
  * \return false if it is none; a zero needs no unit.
  */
+static inline css_fixed mq_len2px(const css_unit_ctx *unit_ctx,
+		css_fixed len, uint32_t unit)
+{
+	/* of a container: by its style (Containment 3, 3.4) */
+	return unit_ctx->container_style != NULL ?
+			css_unit_len2css_px(unit_ctx->container_style,
+			unit_ctx, len, css__to_css_unit(unit)) :
+			css_unit_len2px_mq(unit_ctx, len,
+			css__to_css_unit(unit));
+}
+
 static inline bool mq_value_as_px(const css_mq_value *value,
 		const css_unit_ctx *unit_ctx, css_fixed *px)
 {
@@ -35,9 +46,9 @@ static inline bool mq_value_as_px(const css_mq_value *value,
 
 		*px = 0;
 		for (i = 0; i < 2; i++)
-			*px = css_add_fixed(*px, css_unit_len2px_mq(unit_ctx,
-					value->data.sum.len[i], css__to_css_unit(
-					value->data.sum.unit[i])));
+			*px = css_add_fixed(*px, mq_len2px(unit_ctx,
+					value->data.sum.len[i],
+					value->data.sum.unit[i]));
 		return true;
 	}
 	if (value->type != CSS_MQ_VALUE_TYPE_DIM) {
@@ -45,9 +56,8 @@ static inline bool mq_value_as_px(const css_mq_value *value,
 	}
 
 	if (value->data.dim.unit != UNIT_PX) {
-		*px = css_unit_len2px_mq(unit_ctx,
-				value->data.dim.len,
-				css__to_css_unit(value->data.dim.unit));
+		*px = mq_len2px(unit_ctx, value->data.dim.len,
+				value->data.dim.unit);
 	} else {
 		*px = value->data.dim.len;
 	}

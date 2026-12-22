@@ -47,6 +47,8 @@
 /* set_column_rule_width(style, 0, 0, CSS_UNIT_PX); */
 /* set_column_span(style, 0, 0, CSS_UNIT_PX); */
 /* set_column_width(style, 0, 0, CSS_UNIT_PX); */
+/* set_container_name(style, 0, 0, CSS_UNIT_PX); */
+/* set_container_type(style, 0, 0, CSS_UNIT_PX); */
 /* set_content(style, 0, 0, CSS_UNIT_PX); */
 /* set_counter_increment(style, 0, 0, CSS_UNIT_PX); */
 /* set_counter_reset(style, 0, 0, CSS_UNIT_PX); */

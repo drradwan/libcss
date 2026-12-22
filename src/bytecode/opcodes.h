@@ -527,6 +527,14 @@ enum op_justify_items {
 	JUSTIFY_ITEMS_BASELINE		= ALIGN_ITEMS_BASELINE
 };
 
+enum op_container_type {
+	CONTAINER_TYPE_NORMAL		= 0x0000,
+	CONTAINER_TYPE_SIZE		= 0x0001,
+	CONTAINER_TYPE_INLINE_SIZE	= 0x0002
+};
+
+/* CONTAINER_NAME: GRID_SET with a string, the names with a space between */
+
 enum op_justify_self {
 	JUSTIFY_SELF_STRETCH		= ALIGN_SELF_STRETCH,
 	JUSTIFY_SELF_FLEX_START		= ALIGN_SELF_FLEX_START,

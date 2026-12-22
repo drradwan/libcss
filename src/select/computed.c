@@ -211,6 +211,7 @@ css_error css_computed_style_destroy(css_computed_style *style)
 	lwc_string_unref(style->i.grid_row_end);
 	lwc_string_unref(style->i.grid_column_start);
 	lwc_string_unref(style->i.grid_column_end);
+	lwc_string_unref(style->i.container_name);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1463,6 +1464,17 @@ uint8_t css_computed_grid_auto_rows(const css_computed_style *style,
 		lwc_string **value)
 {
 	return get_grid_auto_rows(style, value);
+}
+
+uint8_t css_computed_container_type(const css_computed_style *style)
+{
+	return get_container_type(style);
+}
+
+uint8_t css_computed_container_name(const css_computed_style *style,
+		lwc_string **names)
+{
+	return get_container_name(style, names);
 }
 
 uint8_t css_computed_grid_row_start(const css_computed_style *style,
