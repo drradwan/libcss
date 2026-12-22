@@ -2085,8 +2085,8 @@ css_error css__parse_calc_words(css_language *c,
  * \return whether there is a length instead of it
  */
 static bool fold_calc(const parserutils_buffer *expr,
-		enum css_properties_e property, css_fixed *length,
-		uint32_t *unit)
+		enum css_properties_e property, uint32_t kind,
+		css_fixed *length, uint32_t *unit)
 {
 	const css_code_t *code = (const css_code_t *) (const void *)
 			expr->data;
@@ -2144,9 +2144,14 @@ static bool fold_calc(const parserutils_buffer *expr,
 			break;
 		}
 	}
-	if (n != 1 || stack[0].is_number)
+	/* A number is what the property takes, or it is not */
+	if (n != 1 || (kind == UNIT_CALC_NUMBER && !stack[0].is_number) ||
+			(kind != UNIT_CALC_NUMBER && kind != UNIT_CALC_ANY &&
+			stack[0].is_number))
 		return false;
 	*length = stack[0].value;
+	if (stack[0].is_number)
+		*unit = UNIT_CALC_NUMBER;
 
 	/* A result out of range is the nearest in it */
 	switch (property) {
@@ -2156,6 +2161,17 @@ static bool fold_calc(const parserutils_buffer *expr,
 	case CSS_PROP_MARGIN_BOTTOM: case CSS_PROP_MARGIN_LEFT:
 	case CSS_PROP_LETTER_SPACING: case CSS_PROP_WORD_SPACING:
 	case CSS_PROP_TEXT_INDENT: case CSS_PROP_VERTICAL_ALIGN:
+		break;
+	case CSS_PROP_ORDER: case CSS_PROP_Z_INDEX:
+	case CSS_PROP_COLUMN_COUNT:
+	case CSS_PROP_ORPHANS: case CSS_PROP_WIDOWS:
+		/* Integers: the nearest (Values 4, 10.7.1) */
+		*length = css_int_to_fixed(FIXTOINT(css_add_fixed(*length,
+				F_0_5)));
+		if (property == CSS_PROP_ORDER || property == CSS_PROP_Z_INDEX)
+			break;
+		if (*length < F_1)
+			*length = F_1;
 		break;
 	default:
 		if (*length < 0)
@@ -2221,13 +2237,24 @@ css_error css__parse_calc(css_language *c,
 		goto cleanup;
 	}
 
-	if (fold_calc(calc_buffer, property, &folded, &folded_unit)) {
+	if (fold_calc(calc_buffer, property, unit, &folded, &folded_unit)) {
+		const bool number = folded_unit == UNIT_CALC_NUMBER;
+		uint16_t value = VALUE_IS_SET;
+
+		/* These tell a number from a length */
+		if (property == CSS_PROP_LINE_HEIGHT)
+			value = number ? LINE_HEIGHT_NUMBER :
+					LINE_HEIGHT_DIMENSION;
+		else if (property == CSS_PROP_VOLUME)
+			value = number ? VOLUME_NUMBER : VOLUME_DIMENSION;
 		parserutils_vector_iterate(vector, ctx);
 		error = css__stylesheet_style_appendOPV(result, property, 0,
-				VALUE_IS_SET);
+				value);
 		if (error == CSS_OK)
-			error = css__stylesheet_style_vappend(result, 2,
-					folded, folded_unit);
+			error = css__stylesheet_style_append(result, folded);
+		if (error == CSS_OK && !number)
+			error = css__stylesheet_style_append(result,
+					folded_unit);
 		goto cleanup;
 	}
 

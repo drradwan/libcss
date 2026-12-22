@@ -15,6 +15,22 @@
 #reset
 
 #data
+* { line-height: calc(2.5rem - 0.0625rem * 2)}
+#errors
+#expected
+| *
+|  line-height: 2.375rem
+#reset
+
+#data
+* { line-height: calc(3 / 2)}
+#errors
+#expected
+| *
+|  line-height: 1.500
+#reset
+
+#data
 * { line-height: calc( / 2)}
 #errors
 #expected
@@ -48,7 +64,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(2 3 * =)
+|  z-index: 6
 #reset
 
 #data
@@ -56,7 +72,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(4 5 9 / + =)
+|  z-index: 5
 #reset
 
 #data
@@ -64,7 +80,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 2 + 3 + 4 + =)
+|  z-index: 10
 #reset
 
 #data
@@ -72,7 +88,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 2 3 * + 4 + =)
+|  z-index: 11
 #reset
 
 #data
@@ -80,7 +96,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 2 + 3 4 + * =)
+|  z-index: 21
 #reset
 
 #data
@@ -116,7 +132,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 =)
+|  z-index: 1
 #reset
 
 #data
@@ -138,7 +154,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 2 + =)
+|  z-index: 3
 #reset
 
 #data
@@ -146,7 +162,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(1 2 + =)
+|  z-index: 3
 #reset
 
 #data
@@ -223,7 +239,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / =)
+|  z-index: 5
 #reset
 
 #data
@@ -231,7 +247,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / 1 + =)
+|  z-index: 6
 #reset
 
 #data
@@ -239,7 +255,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / 1 - =)
+|  z-index: 4
 #reset
 
 #data
@@ -247,7 +263,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / 3 * =)
+|  z-index: 15
 #reset
 
 #data
@@ -255,7 +271,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / 5 / =)
+|  z-index: 1
 #reset
 
 #data
@@ -263,7 +279,7 @@
 #errors
 #expected
 | *
-|  z-index: /* -> 0number */ calc(10 2 / 1 + =)
+|  z-index: 6
 #reset
 
 #data
