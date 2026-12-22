@@ -29,6 +29,8 @@ typedef struct prop_state {
 	                origin           : 2, /* Origin of property in result */
 	                important        : 1; /* Importance of property in result */
 	enum flag_value explicit_default : 3; /* Property is set to inherit */
+	unsigned int    pending          : 24; /* Declaration with var() that sets
+	                                        * it (custom.h), or 0 */
 } prop_state;
 
 
@@ -58,6 +60,10 @@ struct css_node_data {
 	uint32_t epoch;
 	uint32_t serial;		/* The element's own number */
 	uint32_t group;			/* Elements like it have the same */
+
+	/* If the results depend on custom properties: on these */
+	bool uses_custom;
+	css_custom_properties *inherited;
 };
 
 /** A pseudo class that was tested while selecting for an element */
@@ -115,6 +121,13 @@ typedef struct css_select_state {
 	bool depends_on_siblings;	/* On more than that */
 	void *previous;			/* The element before it, if it does */
 
+	css_custom_properties *inherited; /* Of the parent; not owned */
+	struct css_custom_state *custom; /* What was found, or NULL */
+	bool uses_custom;		/* The results depend on them */
+	const css_stylesheet *declaring; /* Whose declaration is looked at */
+	uint32_t pending;		/* Its number, if it has var() */
+	uint32_t resolving;		/* Number of the one being applied */
+
 	bool match_only;		/* Stop at a match; compute no style */
 	bool match_pseudo;		/* match_only: for a pseudo-element too */
 	bool matched;			/* match_only: a selector matched */
@@ -138,6 +151,10 @@ css_error css__match_attribute(css_select_state *state, void *node,
 css_error css__test_again(css_select_ctx *ctx, css_select_state *state,
 		const css_selector_detail *detail, bool *match);
 
+/** Whether a declaration outranks what is known of a property, which is then
+ * known of the new one */
+bool css__outranks(prop_state *existing, bool important,
+		css_select_state *state, enum flag_value explicit_default);
 bool css__outranks_existing(uint16_t op, bool important,
 		css_select_state *state, enum flag_value explicit_default);
 

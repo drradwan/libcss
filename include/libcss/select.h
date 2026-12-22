@@ -31,6 +31,13 @@ typedef enum css_pseudo_element {
 } css_pseudo_element;
 
 /**
+ * The custom properties of an element (CSS Variables 1); NULL if it has none
+ *
+ * Equal ones are at the same place.
+ */
+typedef struct css_custom_properties css_custom_properties;
+
+/**
  * Style selection result set
  */
 typedef struct css_select_results {
@@ -42,6 +49,9 @@ typedef struct css_select_results {
 	 * the corresponding pointer will be set to NULL
 	 */
 	css_computed_style *styles[CSS_PSEUDO_ELEMENT_COUNT];
+
+	/** What its children inherit, owned by the results */
+	css_custom_properties *custom;
 
 	/** Owners beside the first, see css_select_results_ref() */
 	uint32_t count;
@@ -246,8 +256,16 @@ css_error css_select_default_style(css_select_ctx *ctx,
 css_error css_select_style(css_select_ctx *ctx, void *node,
 		const css_unit_ctx *unit_ctx,
 		const css_media *media, const css_stylesheet *inline_style,
+		css_custom_properties *inherited,
 		css_select_handler *handler, void *pw,
 		css_select_results **result);
+
+css_custom_properties *css_custom_properties_ref(css_custom_properties *map);
+void css_custom_properties_unref(css_custom_properties *map);
+
+/** The value of a custom property, for free(), or NULL if it has none */
+char *css_custom_property_text(const css_custom_properties *map,
+		const char *name, size_t len);
 
 /**
  * Match an element against the element rules of a selection context.
@@ -290,11 +308,14 @@ css_select_results *css_select_results_ref(css_select_results *results);
  * Get the results css_select_style() had for a node last
  *
  * \param[in]  libcss_node_data  What the client keeps for libcss
+ * \param[in]  inherited         The custom properties of its parent
  * \param[out] results           New results, yet to be composed; NULL if the
- *                               data holds none
+ *                               data holds none, or if they were selected for
+ *                               other custom properties and depend on them
  * \return CSS_OK on success, appropriate error otherwise
  */
 css_error css_select_results_from_node_data(const void *libcss_node_data,
+		css_custom_properties *inherited,
 		css_select_results **results);
 
 /**

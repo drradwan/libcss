@@ -17,6 +17,7 @@
 
 #include "charset/detect.h"
 #include "lex/lex.h"
+#include "parse/custom.h"
 #include "parse/parse.h"
 #include "utils/parserutilserror.h"
 #include "utils/utils.h"
@@ -1732,6 +1733,15 @@ css_error parseProperty(css_parser *parser)
 	return done(parser);
 }
 
+/** Whether the declaration being parsed is of a custom property */
+static bool is_custom(const css_parser *parser)
+{
+	const css_token *name = parserutils_vector_peek(parser->tokens, 0);
+
+	return name != NULL && name->type == CSS_TOKEN_IDENT &&
+			css__is_custom_name(name->idata);
+}
+
 css_error parseValue1(css_parser *parser)
 {
 	enum { Initial = 0, AfterValue = 1 };
@@ -1761,8 +1771,8 @@ css_error parseValue1(css_parser *parser)
 				lwc_string_length(token->idata) == 1 &&
 				(lwc_string_data(token->idata)[0] == ';' ||
 				lwc_string_data(token->idata)[0] == '}')) {
-			/* Parse error */
-			parser->parseError = true;
+			/* Parse error; but "--a:;" is a value */
+			parser->parseError = is_custom(parser) == false;
 
 			return done(parser);
 		}
@@ -1862,6 +1872,13 @@ css_error parseValue(css_parser *parser)
 			error = pushBack(parser, token);
 			if (error != CSS_OK)
 				return error;
+
+			if (is_custom(parser)) {
+				/* What is in it are no declarations of the
+				 * rule; it is not kept */
+				parser->parseError = true;
+				return done(parser);
+			}
 
 			return transitionNoRet(parser, to);
 		} else {

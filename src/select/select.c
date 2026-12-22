@@ -19,6 +19,7 @@
 #include "select/arena.h"
 #include "select/calc.h"
 #include "select/computed.h"
+#include "select/custom.h"
 #include "select/dispatch.h"
 #include "select/hash.h"
 #include "parse/propstrings.h"
@@ -193,6 +194,9 @@ static void css__destroy_node_data(struct css_node_data *node_data)
 					node_data->partial.styles[i]);
 		}
 	}
+
+	css_custom_properties_unref(node_data->partial.custom);
+	css_custom_properties_unref(node_data->inherited);
 
 	free(node_data);
 }
@@ -742,6 +746,13 @@ static css_error css__set_node_data(void *node, css_select_state *state,
 		node_data->partial.styles[i] =
 				css__computed_style_ref(results->styles[i]);
 	}
+	node_data->uses_custom = state->uses_custom;
+	if (state->uses_custom) {
+		node_data->inherited = css_custom_properties_ref(
+				state->inherited);
+		node_data->partial.custom = css_custom_properties_ref(
+				results->custom);
+	}
 
 	error = handler->set_libcss_node_data(pw, node, node_data);
 	if (error != CSS_OK) {
@@ -767,6 +778,7 @@ static void css_select__finalise_selection_state(
 	if (state->results != NULL) {
 		css_select_results_destroy(state->results);
 	}
+	css__custom_state_destroy(state->custom);
 
 	if (state->node_data != NULL) {
 		/* Until css__set_node_data() gives the node its own bloom,
@@ -938,6 +950,7 @@ static css_error css__select_revert_property_to_origin(
 	}
 
 	*prop_state = select_state->revert[origin].props[property][pseudo];
+	prop_state->pending = 0;
 	return CSS_OK;
 }
 
@@ -948,6 +961,12 @@ static css_error css__select_revert_property(
 		enum css_properties_e property)
 {
 	css_error error;
+
+	if (select_state->revert == NULL) {
+		/* "revert" came with a var(), so nobody knew of it */
+		prop_state->explicit_default = FLAG_VALUE_UNSET;
+		return CSS_OK;
+	}
 
 	switch (prop_state->origin) {
 	case CSS_ORIGIN_AUTHOR:
@@ -1047,6 +1066,7 @@ static css_error css__ensure_share(css_select_ctx *ctx, const css_media *media,
  * \param unit_ctx        Context for length unit conversions.
  * \param media           Currently active media specification
  * \param inline_style    Corresponding inline style for node, or NULL
+ * \param inherited       Custom properties of the parent node
  * \param handler         Dispatch table of handler functions
  * \param pw              Client-specific private data for handler functions
  * \param result          Pointer to location to receive result set
@@ -1064,6 +1084,7 @@ static css_error css__ensure_share(css_select_ctx *ctx, const css_media *media,
 css_error css_select_style(css_select_ctx *ctx, void *node,
 		const css_unit_ctx *unit_ctx,
 		const css_media *media, const css_stylesheet *inline_style,
+		css_custom_properties *inherited,
 		css_select_handler *handler, void *pw,
 		css_select_results **result)
 {
@@ -1092,6 +1113,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 			&state, node, parent, media, unit_ctx, handler, pw);
 	if (error != CSS_OK)
 		return error;
+	state.inherited = inherited;
 
 	/* Fetch presentational hints */
 	error = handler->node_presentational_hint(pw, node, &nhints, &hints);
@@ -1244,6 +1266,14 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		}
 	}
 
+	/* All rules were looked at: custom properties have their values */
+	if (state.custom != NULL) {
+		state.uses_custom = true;
+		error = css__custom_resolve(&state);
+		if (error != CSS_OK)
+			goto cleanup;
+	}
+
 	/* Fix up any remaining unset properties. */
 
 	/* Base element */
@@ -1369,6 +1399,9 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	}
 
 complete:
+	if (state.uses_custom == false)
+		state.results->custom = css_custom_properties_ref(inherited);
+
 	error = css__set_node_data(node, &state, handler, pw);
 	if (error != CSS_OK) {
 		goto cleanup;
@@ -1547,6 +1580,7 @@ css_error css_select_results_destroy(css_select_results *results)
 		if (results->styles[i] != NULL)
 			css_computed_style_destroy(results->styles[i]);
 	}
+	css_custom_properties_unref(results->custom);
 
 	free(results);
 
@@ -1562,6 +1596,7 @@ css_select_results *css_select_results_ref(css_select_results *results)
 
 /* Exported function documented in public select.h header. */
 css_error css_select_results_from_node_data(const void *libcss_node_data,
+		css_custom_properties *inherited,
 		css_select_results **results)
 {
 	const struct css_node_data *node_data = libcss_node_data;
@@ -1571,7 +1606,9 @@ css_error css_select_results_from_node_data(const void *libcss_node_data,
 		return CSS_BADPARM;
 	*results = NULL;
 	if (node_data == NULL || node_data->partial.styles[
-			CSS_PSEUDO_ELEMENT_NONE] == NULL)
+			CSS_PSEUDO_ELEMENT_NONE] == NULL ||
+			(node_data->uses_custom &&
+			node_data->inherited != inherited))
 		return CSS_OK;
 
 	*results = calloc(1, sizeof(css_select_results));
@@ -1580,6 +1617,9 @@ css_error css_select_results_from_node_data(const void *libcss_node_data,
 	for (i = 0; i < CSS_PSEUDO_ELEMENT_COUNT; i++)
 		(*results)->styles[i] = css__computed_style_ref(
 				node_data->partial.styles[i]);
+	(*results)->custom = css_custom_properties_ref(
+			node_data->uses_custom ? node_data->partial.custom :
+			inherited);
 	return CSS_OK;
 }
 
@@ -2972,7 +3012,9 @@ css_error cascade_style(const css_style *style, css_select_state *state)
 
 		op = getOpcode(opv);
 
-		error = prop_dispatch[op].cascade(opv, &s, state);
+		error = op < CSS_N_PROPERTIES ?
+				prop_dispatch[op].cascade(opv, &s, state) :
+				css__custom_cascade(opv, &s, state);
 		if (error != CSS_OK)
 			return error;
 	}
@@ -2984,6 +3026,20 @@ bool css__outranks_existing(uint16_t op, bool important, css_select_state *state
 		enum flag_value explicit_default)
 {
 	prop_state *existing = &state->props[op][state->current_pseudo];
+
+	if (state->resolving != 0) {
+		/* It won when it was cascaded; now it has a value */
+		if (existing->pending != state->resolving)
+			return false;
+		existing->explicit_default = explicit_default;
+		return true;
+	}
+	return css__outranks(existing, important, state, explicit_default);
+}
+
+bool css__outranks(prop_state *existing, bool important,
+		css_select_state *state, enum flag_value explicit_default)
+{
 	bool outranks = false;
 
 	/* Sorting on origin & importance gives the following:
@@ -3077,6 +3133,7 @@ bool css__outranks_existing(uint16_t op, bool important, css_select_state *state
 		existing->origin = state->current_origin;
 		existing->important = important;
 		existing->explicit_default = explicit_default;
+		existing->pending = state->pending;
 	}
 
 	return outranks;

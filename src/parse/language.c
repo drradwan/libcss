@@ -12,6 +12,7 @@
 
 #include "stylesheet.h"
 #include "lex/lex.h"
+#include "parse/custom.h"
 #include "parse/font_face.h"
 #include "parse/important.h"
 #include "parse/language.h"
@@ -1851,6 +1852,10 @@ css_error parseProperty(css_language *c, const css_token *property,
 	css_style *style = NULL;
 	const css_token *token;
 
+	if (css__is_custom_name(property->idata))
+		return css__parse_custom(c, property->idata, vector, *ctx,
+				rule);
+
 	/* Find property index */
 	/** \todo improve on this linear search */
 	for (i = FIRST_PROP; i <= LAST_PROP; i++) {
@@ -1866,6 +1871,9 @@ css_error parseProperty(css_language *c, const css_token *property,
 	/* Get handler */
 	handler = property_handlers[i - FIRST_PROP];
 	assert(handler != NULL);
+
+	if (css__has_var(vector, *ctx))
+		return css__parse_with_var(c, i, vector, *ctx, rule);
 
 	/* allocate style */
 	error = css__stylesheet_style_create(c->sheet, &style);

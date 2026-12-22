@@ -22,6 +22,8 @@
  *     The styles are then for children of the same parent only.
  *   - the key of the element just before it ("a + b"). The styles are then for
  *     elements that come after one of the same group.
+ *   - the custom properties it inherits, if a declaration has var() or sets
+ *     one. The styles are then for elements that inherit the same.
  *   - anything else beside it. The styles are then for no other element.
  *
  * Nothing in the document or the stylesheets may change while the store is
@@ -49,6 +51,9 @@ typedef struct variant {
 	uint32_t for_parent;	/**< Serial of the only parent, or 0 */
 	bool after;		/**< Only after an element of a group, */
 	uint32_t after_group;	/**< which is this, or 0 for no element */
+	bool uses_custom;	/**< Only if these custom properties are */
+	css_custom_properties *inherited; /**< inherited, then it has these */
+	css_custom_properties *custom;
 	uint32_t n_tests;
 	css_share_test tests[];	/**< On which they depend */
 } variant;
@@ -103,6 +108,8 @@ static void destroy_variant(variant *v)
 		if (v->styles[i] != NULL)
 			css_computed_style_destroy(v->styles[i]);
 	}
+	css_custom_properties_unref(v->inherited);
+	css_custom_properties_unref(v->custom);
 	free(v);
 }
 
@@ -432,6 +439,8 @@ css_error css__share_find(css_select_ctx *ctx, css_share *share,
 
 		if (v->for_parent != 0 && v->for_parent != parent->serial)
 			continue;
+		if (v->uses_custom && v->inherited != state->inherited)
+			continue;
 		if (v->after) {
 			if (asked == false) {
 				void *previous;
@@ -465,6 +474,9 @@ css_error css__share_find(css_select_ctx *ctx, css_share *share,
 			v->next = group->variants;
 			group->variants = v;
 			*styles = v->styles;
+			state->uses_custom = v->uses_custom;
+			state->results->custom = css_custom_properties_ref(
+					v->custom);
 			return CSS_OK;
 		}
 	}
@@ -499,6 +511,11 @@ css_error css__share_keep(css_share *share, css_share_group *group,
 	v->for_parent = state->depends_on_parent ? parent->serial : 0;
 	v->after = state->depends_on_previous;
 	v->after_group = after_group;
+	v->uses_custom = state->uses_custom;
+	v->inherited = state->uses_custom ? css_custom_properties_ref(
+			state->inherited) : NULL;
+	v->custom = state->uses_custom ? css_custom_properties_ref(
+			state->results->custom) : NULL;
 	v->n_tests = state->n_tests;
 	memcpy(v->tests, state->tests, state->n_tests * sizeof(v->tests[0]));
 	v->next = group->variants;

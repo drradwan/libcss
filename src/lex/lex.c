@@ -555,15 +555,15 @@ css_error CDCOrIdentOrFunctionOrNPD(css_lexer *lexer, css_token **token)
 	enum { Initial = 0, Escape = 1, Gt = 2 };
 
 	/* CDC = "-->"
-	 * IDENT = [-]? nmstart nmchar*
-	 * FUNCTION = [-]? nmstart nmchar* '('
+	 * IDENT = [-]? nmstart nmchar* | '--' nmchar*
+	 * FUNCTION = IDENT '('
 	 * NUMBER = num = [-+]? ([0-9]+ | [0-9]* '.' [0-9]+)
 	 * PERCENTAGE = num '%'
 	 * DIMENSION = num ident
 	 *
 	 * The first dash has been consumed. Thus, we must consume the next
 	 * character in the stream. If it's a dash, then we're dealing with
-	 * CDC. If it's a digit or dot, then we're dealing with NPD.
+	 * CDC or, as of CSS Syntax 3, IDENT/FUNCTION. If it's a digit or dot, then we're dealing with NPD.
 	 * Otherwise, we're dealing with IDENT/FUNCTION.
 	 */
 
@@ -616,32 +616,20 @@ css_error CDCOrIdentOrFunctionOrNPD(css_lexer *lexer, css_token **token)
 	case Gt:
 		lexer->substate = Gt;
 
-		/* Ok, so we're dealing with CDC. Expect a '>' */
+		/* It is CDC if a '>' follows, else IDENT/FUNCTION */
 		perror = parserutils_inputstream_peek(lexer->input,
 				lexer->bytesReadForToken, &cptr, &clen);
 		if (perror != PARSERUTILS_OK && perror != PARSERUTILS_EOF)
 			return css_error_from_parserutils_error(perror);
 
-		if (perror == PARSERUTILS_EOF) {
-			/* CHAR is the only match here */
-			/* Remove the '-' we read above */
-			lexer->bytesReadForToken -= 1;
-			t->data.len -= 1;
-			return emitToken(lexer, CSS_TOKEN_CHAR, token);
+		if (perror == PARSERUTILS_EOF || *cptr != '>') {
+			lexer->state = sIDENT;
+			lexer->substate = 0;
+			return IdentOrFunction(lexer, token);
 		}
 
-		c = *cptr;
-
-		if (c == '>') {
-			APPEND(lexer, cptr, clen);
-
-			t->type = CSS_TOKEN_CDC;
-		} else {
-			/* Remove the '-' we read above */
-			lexer->bytesReadForToken -= 1;
-			t->data.len -= 1;
-			t->type = CSS_TOKEN_CHAR;
-		}
+		APPEND(lexer, cptr, clen);
+		t->type = CSS_TOKEN_CDC;
 		break;
 
 	case Escape:

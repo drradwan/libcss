@@ -16,11 +16,13 @@
 #include <libcss/libcss.h>
 
 #include "bytecode/bytecode.h"
+#include "parse/custom.h"
 #include "parse/language.h"
 #include "parse/mq.h"
 #include "parse/parse.h"
 #include "select/calc.h"
 #include "select/computed.h"
+#include "select/custom.h"
 #include "select/dispatch.h"
 #include "select/hash.h"
 #include "select/select.h"
@@ -52,7 +54,9 @@ static css_error list_declarations(const css_style *style,
 	css_style s;
 	css_error error;
 	uint8_t order[CSS_N_PROPERTIES];
-	bool listed[CSS_N_PROPERTIES] = { false };
+	bool listed[CSS_N_PROPERTIES] = { false }, important;
+	textbuf b = { NULL, 0, 0, false };
+	lwc_string *name;
 	uint32_t i, n = 0;
 
 	if (style == NULL)
@@ -79,11 +83,39 @@ static css_error list_declarations(const css_style *style,
 		opcode_t op = getOpcode(opv);
 
 		advance_bytecode(&s, sizeof(opv));
-		error = prop_dispatch[op].cascade(opv, &s, state);
-		if (listed[op] == false) {
-			listed[op] = true;
-			order[n++] = op;
+		if (op < CSS_N_PROPERTIES) {
+			error = prop_dispatch[op].cascade(opv, &s, state);
+			if (listed[op] == false) {
+				listed[op] = true;
+				order[n++] = op;
+			}
+			continue;
 		}
+		if ((int) op == CSS_OP_VAR) {
+			const css_code_t *longhands = s.bytecode + 2;
+
+			for (i = 0; i < longhands[0]; i++) {
+				op = longhands[1 + i];
+				if (listed[op] == false) {
+					listed[op] = true;
+					order[n++] = op;
+				}
+			}
+		}
+		error = css__custom_cascade(opv, &s, state);
+	}
+
+	for (i = 0; error == CSS_OK && css__custom_declared(state->custom, i,
+			&name, &important, &b); i++) {
+		char *id = strndup(lwc_string_data(name),
+				lwc_string_length(name));
+		char *text = css__text_done_any(&b);
+
+		error = id == NULL || text == NULL ? CSS_NOMEM : fn(pw,
+				CSS_PROPERTY_CUSTOM, id, text, important);
+		free(text);
+		free(id);
+		memset(&b, 0, sizeof(b));
 	}
 
 	for (i = 0; i < n && error == CSS_OK; i++) {
@@ -93,15 +125,33 @@ static css_error list_declarations(const css_style *style,
 
 		if (css_property_name(order[i]) == NULL)
 			continue;
+		if (prop->pending != 0) {
+			char *id;
+			uint32_t as;
+
+			css__custom_pending_text(state->custom, prop->pending,
+					&as, &b);
+			text = css__text_done_any(&b);
+			memset(&b, 0, sizeof(b));
+			name = style->sheet->propstrings[as];
+			id = strndup(lwc_string_data(name),
+					lwc_string_length(name));
+			error = id == NULL || text == NULL ? CSS_NOMEM : fn(pw,
+					order[i], id, text, prop->important);
+			free(text);
+			free(id);
+			continue;
+		}
 		if (prop->explicit_default == FLAG_VALUE__NONE)
 			text = css_computed_value_text(computed, order[i],
 					NULL);
-		error = fn(pw, order[i], prop->explicit_default !=
+		error = fn(pw, order[i], NULL, prop->explicit_default !=
 				FLAG_VALUE__NONE ? wide[prop->explicit_default] :
 				text, prop->important);
 		free(text);
 	}
 
+	css__custom_state_destroy(state->custom);
 	free(state);
 	css_computed_style_destroy(computed);
 	return error;

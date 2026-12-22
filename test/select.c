@@ -1312,6 +1312,7 @@ static void run_test_select_tree(css_select_ctx *select,
 	/* Any inline style applies to the target node only */
 	assert(css_select_style(select, node, &unit_ctx, &ctx->media,
 			node == ctx->target ? ctx->inline_style : NULL,
+			node->parent != NULL ? node->parent->sr->custom : NULL,
 			&select_handler, ctx, &sr) == CSS_OK);
 
 	if (node->parent != NULL) {

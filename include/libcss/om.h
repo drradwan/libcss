@@ -71,14 +71,21 @@ char *css_computed_value_text(const css_computed_style *style,
 
 typedef struct css_rule css_rule;
 
+/** As a property, a custom one */
+#define CSS_PROPERTY_CUSTOM UINT32_MAX
+
 /**
- * Called for each property that declarations set, in their order
+ * Called for each property that declarations set, custom ones first, else in
+ * their order
  *
+ * \param name   Of a custom property; or if the value has var(), the property
+ *               it was written for, which may be a shorthand of this one; else
+ *               NULL
  * \param value  The text of the value, only valid during the call; NULL if it
  *               cannot be written
  */
 typedef css_error (*css_declaration_fn)(void *pw, uint32_t property,
-		const char *value, bool important);
+		const char *name, const char *value, bool important);
 
 /** Go through the declarations of an inline style */
 css_error css_stylesheet_inline_declarations(css_stylesheet *sheet,

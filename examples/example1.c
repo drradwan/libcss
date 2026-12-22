@@ -255,7 +255,7 @@ int main(int argc, char **argv)
 
 		code = css_select_style(select_ctx, element_name,
 				&unit_len_ctx,
-				&media, NULL,
+				&media, NULL, NULL,
 				&select_handler, 0,
 				&style);
 		if (code != CSS_OK)

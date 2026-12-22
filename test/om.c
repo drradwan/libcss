@@ -58,12 +58,17 @@ static css_stylesheet *make_sheet(const char *text, bool is_inline)
 	return sheet;
 }
 
-static css_error add(void *pw, uint32_t property, const char *value,
-		bool important)
+static css_error add(void *pw, uint32_t property, const char *name,
+		const char *value, bool important)
 {
 	char *out = pw;
 
-	sprintf(out + strlen(out), "%s:%s%s;", css_property_name(property),
+	/* of a longhand of a value with var(), both names */
+	if (name != NULL && property != CSS_PROPERTY_CUSTOM &&
+			strcmp(name, css_property_name(property)) != 0)
+		sprintf(out + strlen(out), "%s<", name);
+	sprintf(out + strlen(out), "%s:%s%s;", property == CSS_PROPERTY_CUSTOM ?
+			name : css_property_name(property),
 			value != NULL ? value : "?", important ? "!" : "");
 	return CSS_OK;
 }
@@ -166,7 +171,22 @@ static const char * const styles[][2] = {
 		"grid-row-start:1.5;grid-row-start:a b;grid-row-start:span;"
 		"grid-row-start:1/2;grid-row-start:",
 		"grid-row-start:auto;" },
-	{ "nonsense:1px;width:red", "" }
+	{ "nonsense:1px;width:red", "" },
+	{ "--a:1px;--A: a  'b' #0ff url(x) 5% 1.5em f( g )!important;--a:2px",
+		"--a:2px;--A:a \"b\" #0ff url(\"x\") 5% 1.5em f( g )!;" },
+	{ "--a:;--b: ;--c:{x:1px;width:3px};--d:a!b;--:1px;width:2px",
+		"--a:;--b:;width:2px;" },
+	{ "--a:a/**/b 1/**/2;--b:-1-2 +1+2",
+		"--a:a/**/b 1/**/2;--b:-1-2 +1+2;" },
+	{ "width:1px;width:VAR( --a , 2px )!important;height:var(--b,);"
+		"height:var(b);height:var(--b 1px);height:calc(1px + var())",
+		"width:VAR( --a , 2px )!;height:var(--b,);" },
+	{ "margin:1px;margin:var(--a) auto;margin-left:3px",
+		"margin<margin-top:var(--a) auto;"
+		"margin<margin-right:var(--a) auto;"
+		"margin<margin-bottom:var(--a) auto;margin-left:3px;" },
+	{ "nonsense:var(--a);color:rgba(var(--a),.5)",
+		"color:rgba(var(--a),.5);" }
 };
 
 static const char * const selectors[][2] = {
@@ -233,6 +253,19 @@ int main(void)
 		assert(css_stylesheet_inline_declarations(sheet, add, out) ==
 				CSS_OK);
 		same(styles[i][0], out, styles[i][1]);
+		css_stylesheet_destroy(sheet);
+	}
+	/* Every property takes a value with var() */
+	for (property = 0; property < css_property_count(); property++) {
+		if (css_property_name(property) == NULL)
+			continue;
+		sprintf(text, "%s:var(--a)", css_property_name(property));
+		sheet = make_sheet(text, true);
+		out[0] = '\0';
+		assert(css_stylesheet_inline_declarations(sheet, add, out) ==
+				CSS_OK);
+		if (strstr(out, "var(--a)") == NULL)
+			same(text, out, "something");
 		css_stylesheet_destroy(sheet);
 	}
 	for (i = 0; i < N_ELEMENTS(selectors); i++) {

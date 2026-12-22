@@ -224,8 +224,7 @@ EOF
 #data
 --
 #expected
-CHAR:-
-CHAR:-
+IDENT:--
 S
 EOF
 #reset
@@ -403,8 +402,7 @@ EOF
 #data
 --x
 #expected
-CHAR:-
-IDENT:-x
+IDENT:--x
 S
 EOF
 #reset
