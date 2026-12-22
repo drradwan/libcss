@@ -841,6 +841,31 @@ GRID(grid_column_start, line, "auto")
 GRID(grid_column_end, line, "auto")
 GRID(container_name, line, "none")
 
+/** fill and stroke */
+static void write_paint(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, uint8_t type, css_color color)
+{
+	if (type == CSS_PAINT_NONE)
+		css__text_str(b, "none");
+	else if (type == CSS_PAINT_CURRENT_COLOR && (unit_ctx == NULL ||
+			get_color(style, &color) == CSS_COLOR_INHERIT))
+		css__text_str(b, "currentcolor");
+	else if (type != CSS_PAINT_INHERIT)
+		write_color(b, color);
+}
+
+#define PAINT(name) \
+	static void write_##name(textbuf *b, const css_computed_style *style, \
+			const css_unit_ctx *unit_ctx) \
+	{ \
+		css_color color = 0; \
+		uint8_t type = get_##name(style, &color); \
+	\
+		write_paint(b, style, unit_ctx, type, color); \
+	}
+PAINT(fill)
+PAINT(stroke)
+
 /* ── The table of properties ───────────────────────────────────────────── */
 
 enum kind { KEYWORD, NUMBER, INTEGER, COLOR, LENGTH_OR, OWN };
@@ -945,6 +970,7 @@ static const struct property {
 		"table-column-group|table-column|table-cell|table-caption|"
 		"none|flex|inline-flex|grid|inline-grid|contents"),
 	K(EMPTY_CELLS, "empty-cells", empty_cells, "show|hide"),
+	O(FILL, "fill", fill),
 	F(FILL_OPACITY, "fill-opacity", fill_opacity, "#"),
 	L(FLEX_BASIS, "flex-basis", flex_basis, "#|auto|content"),
 	K(FLEX_DIRECTION, "flex-direction", flex_direction,
@@ -1039,6 +1065,7 @@ static const struct property {
 	O(QUOTES, "quotes", quotes),
 	L(RIGHT, "right", right, "#|auto"),
 	L(ROW_GAP, "row-gap", row_gap, "#|normal"),
+	O(STROKE, "stroke", stroke),
 	F(STROKE_OPACITY, "stroke-opacity", stroke_opacity, "#"),
 	K(TABLE_LAYOUT, "table-layout", table_layout, "auto|fixed"),
 	K(TEXT_ALIGN, "text-align", text_align, "inherit|left|right|center|"

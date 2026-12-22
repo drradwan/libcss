@@ -69,6 +69,7 @@ justify_content.c \
 justify_items.c \
 justify_self.c \
 container_type.c \
+paint.c \
 grid.c \
 left.c \
 letter_spacing.c \

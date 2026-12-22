@@ -1466,6 +1466,16 @@ uint8_t css_computed_grid_auto_rows(const css_computed_style *style,
 	return get_grid_auto_rows(style, value);
 }
 
+uint8_t css_computed_fill(const css_computed_style *style, css_color *color)
+{
+	return get_fill(style, color);
+}
+
+uint8_t css_computed_stroke(const css_computed_style *style, css_color *color)
+{
+	return get_stroke(style, color);
+}
+
 uint8_t css_computed_container_type(const css_computed_style *style)
 {
 	return get_container_type(style);

@@ -67,8 +67,8 @@ static inline css_error set_align_self(css_computed_style *style, uint8_t type)
 #undef ALIGN_SELF_MASK
 
 #define ASPECT_RATIO_INDEX 16
-#define ASPECT_RATIO_SHIFT 16
-#define ASPECT_RATIO_MASK 0x30000
+#define ASPECT_RATIO_SHIFT 12
+#define ASPECT_RATIO_MASK 0x3000
 
 static inline css_error set_aspect_ratio(css_computed_style *style, uint8_t
 		type, css_fixed fixed_a, css_fixed fixed_b)
@@ -90,8 +90,8 @@ static inline css_error set_aspect_ratio(css_computed_style *style, uint8_t
 #undef ASPECT_RATIO_MASK
 
 #define BACKGROUND_ATTACHMENT_INDEX 16
-#define BACKGROUND_ATTACHMENT_SHIFT 18
-#define BACKGROUND_ATTACHMENT_MASK 0xc0000
+#define BACKGROUND_ATTACHMENT_SHIFT 14
+#define BACKGROUND_ATTACHMENT_MASK 0xc000
 
 static inline css_error set_background_attachment(css_computed_style *style,
 		uint8_t type)
@@ -109,8 +109,8 @@ static inline css_error set_background_attachment(css_computed_style *style,
 #undef BACKGROUND_ATTACHMENT_MASK
 
 #define BACKGROUND_COLOR_INDEX 16
-#define BACKGROUND_COLOR_SHIFT 20
-#define BACKGROUND_COLOR_MASK 0x300000
+#define BACKGROUND_COLOR_SHIFT 16
+#define BACKGROUND_COLOR_MASK 0x30000
 
 static inline css_error set_background_color(css_computed_style *style, uint8_t
 		type, css_color color)
@@ -130,8 +130,8 @@ static inline css_error set_background_color(css_computed_style *style, uint8_t
 #undef BACKGROUND_COLOR_MASK
 
 #define BACKGROUND_IMAGE_INDEX 16
-#define BACKGROUND_IMAGE_SHIFT 4
-#define BACKGROUND_IMAGE_MASK 0x10
+#define BACKGROUND_IMAGE_SHIFT 0
+#define BACKGROUND_IMAGE_MASK 0x1
 
 static inline css_error set_background_image(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -227,8 +227,8 @@ static inline css_error set_background_size(css_computed_style *style, uint8_t
 #undef BACKGROUND_SIZE_MASK
 
 #define BORDER_BOTTOM_COLOR_INDEX 16
-#define BORDER_BOTTOM_COLOR_SHIFT 22
-#define BORDER_BOTTOM_COLOR_MASK 0xc00000
+#define BORDER_BOTTOM_COLOR_SHIFT 18
+#define BORDER_BOTTOM_COLOR_MASK 0xc0000
 
 static inline css_error set_border_bottom_color(css_computed_style *style,
 		uint8_t type, css_color color)
@@ -288,8 +288,8 @@ static inline css_error set_border_bottom_width(css_computed_style *style,
 #undef BORDER_BOTTOM_WIDTH_MASK
 
 #define BORDER_COLLAPSE_INDEX 16
-#define BORDER_COLLAPSE_SHIFT 24
-#define BORDER_COLLAPSE_MASK 0x3000000
+#define BORDER_COLLAPSE_SHIFT 20
+#define BORDER_COLLAPSE_MASK 0x300000
 
 static inline css_error set_border_collapse(css_computed_style *style, uint8_t
 		type)
@@ -307,8 +307,8 @@ static inline css_error set_border_collapse(css_computed_style *style, uint8_t
 #undef BORDER_COLLAPSE_MASK
 
 #define BORDER_LEFT_COLOR_INDEX 16
-#define BORDER_LEFT_COLOR_SHIFT 26
-#define BORDER_LEFT_COLOR_MASK 0xc000000
+#define BORDER_LEFT_COLOR_SHIFT 22
+#define BORDER_LEFT_COLOR_MASK 0xc00000
 
 static inline css_error set_border_left_color(css_computed_style *style,
 		uint8_t type, css_color color)
@@ -368,8 +368,8 @@ static inline css_error set_border_left_width(css_computed_style *style,
 #undef BORDER_LEFT_WIDTH_MASK
 
 #define BORDER_RIGHT_COLOR_INDEX 16
-#define BORDER_RIGHT_COLOR_SHIFT 28
-#define BORDER_RIGHT_COLOR_MASK 0x30000000
+#define BORDER_RIGHT_COLOR_SHIFT 24
+#define BORDER_RIGHT_COLOR_MASK 0x3000000
 
 static inline css_error set_border_right_color(css_computed_style *style,
 		uint8_t type, css_color color)
@@ -453,8 +453,8 @@ static inline css_error set_border_spacing(css_computed_style *style, uint8_t
 #undef BORDER_SPACING_MASK
 
 #define BORDER_TOP_COLOR_INDEX 16
-#define BORDER_TOP_COLOR_SHIFT 30
-#define BORDER_TOP_COLOR_MASK 0xc0000000
+#define BORDER_TOP_COLOR_SHIFT 26
+#define BORDER_TOP_COLOR_MASK 0xc000000
 
 static inline css_error set_border_top_color(css_computed_style *style, uint8_t
 		type, css_color color)
@@ -534,9 +534,9 @@ static inline css_error set_bottom(css_computed_style *style, uint8_t type,
 #undef BOTTOM_SHIFT
 #undef BOTTOM_MASK
 
-#define BOX_SIZING_INDEX 13
-#define BOX_SIZING_SHIFT 0
-#define BOX_SIZING_MASK 0x3
+#define BOX_SIZING_INDEX 16
+#define BOX_SIZING_SHIFT 28
+#define BOX_SIZING_MASK 0x30000000
 
 static inline css_error set_box_sizing(css_computed_style *style, uint8_t type)
 {
@@ -608,9 +608,9 @@ static inline css_error set_break_inside(css_computed_style *style, uint8_t
 #undef BREAK_INSIDE_SHIFT
 #undef BREAK_INSIDE_MASK
 
-#define CAPTION_SIDE_INDEX 13
-#define CAPTION_SIDE_SHIFT 2
-#define CAPTION_SIDE_MASK 0xc
+#define CAPTION_SIDE_INDEX 16
+#define CAPTION_SIDE_SHIFT 30
+#define CAPTION_SIDE_MASK 0xc0000000
 
 static inline css_error set_caption_side(css_computed_style *style, uint8_t
 		type)
@@ -688,8 +688,8 @@ static inline css_error set_clip(
 #undef CLIP_MASK
 
 #define COLOR_INDEX 16
-#define COLOR_SHIFT 5
-#define COLOR_MASK 0x20
+#define COLOR_SHIFT 1
+#define COLOR_MASK 0x2
 
 static inline css_error set_color(css_computed_style *style, uint8_t type,
 		css_color color)
@@ -708,8 +708,8 @@ static inline css_error set_color(css_computed_style *style, uint8_t type,
 #undef COLOR_MASK
 
 #define COLUMN_COUNT_INDEX 13
-#define COLUMN_COUNT_SHIFT 4
-#define COLUMN_COUNT_MASK 0x30
+#define COLUMN_COUNT_SHIFT 0
+#define COLUMN_COUNT_MASK 0x3
 
 static inline css_error set_column_count(css_computed_style *style, uint8_t
 		type, int32_t integer)
@@ -729,8 +729,8 @@ static inline css_error set_column_count(css_computed_style *style, uint8_t
 #undef COLUMN_COUNT_MASK
 
 #define COLUMN_FILL_INDEX 13
-#define COLUMN_FILL_SHIFT 6
-#define COLUMN_FILL_MASK 0xc0
+#define COLUMN_FILL_SHIFT 2
+#define COLUMN_FILL_MASK 0xc
 
 static inline css_error set_column_fill(css_computed_style *style, uint8_t type)
 {
@@ -768,8 +768,8 @@ static inline css_error set_column_gap(css_computed_style *style, uint8_t type,
 #undef COLUMN_GAP_MASK
 
 #define COLUMN_RULE_COLOR_INDEX 13
-#define COLUMN_RULE_COLOR_SHIFT 8
-#define COLUMN_RULE_COLOR_MASK 0x300
+#define COLUMN_RULE_COLOR_SHIFT 4
+#define COLUMN_RULE_COLOR_MASK 0x30
 
 static inline css_error set_column_rule_color(css_computed_style *style,
 		uint8_t type, css_color color)
@@ -829,8 +829,8 @@ static inline css_error set_column_rule_width(css_computed_style *style,
 #undef COLUMN_RULE_WIDTH_MASK
 
 #define COLUMN_SPAN_INDEX 13
-#define COLUMN_SPAN_SHIFT 10
-#define COLUMN_SPAN_MASK 0xc00
+#define COLUMN_SPAN_SHIFT 6
+#define COLUMN_SPAN_MASK 0xc0
 
 static inline css_error set_column_span(css_computed_style *style, uint8_t type)
 {
@@ -868,8 +868,8 @@ static inline css_error set_column_width(css_computed_style *style, uint8_t
 #undef COLUMN_WIDTH_MASK
 
 #define CONTAINER_NAME_INDEX 13
-#define CONTAINER_NAME_SHIFT 12
-#define CONTAINER_NAME_MASK 0x3000
+#define CONTAINER_NAME_SHIFT 8
+#define CONTAINER_NAME_MASK 0x300
 
 static inline css_error set_container_name(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -897,8 +897,8 @@ static inline css_error set_container_name(css_computed_style *style, uint8_t
 #undef CONTAINER_NAME_MASK
 
 #define CONTAINER_TYPE_INDEX 13
-#define CONTAINER_TYPE_SHIFT 14
-#define CONTAINER_TYPE_MASK 0xc000
+#define CONTAINER_TYPE_SHIFT 10
+#define CONTAINER_TYPE_MASK 0xc00
 
 static inline css_error set_container_type(css_computed_style *style, uint8_t
 		type)
@@ -916,8 +916,8 @@ static inline css_error set_container_type(css_computed_style *style, uint8_t
 #undef CONTAINER_TYPE_MASK
 
 #define CONTENT_INDEX 13
-#define CONTENT_SHIFT 16
-#define CONTENT_MASK 0x30000
+#define CONTENT_SHIFT 12
+#define CONTENT_MASK 0x3000
 static inline css_error set_content(
 		css_computed_style *style, uint8_t type,
 		css_computed_content_item *content)
@@ -999,8 +999,8 @@ static inline css_error set_content(
 #undef CONTENT_MASK
 
 #define COUNTER_INCREMENT_INDEX 16
-#define COUNTER_INCREMENT_SHIFT 6
-#define COUNTER_INCREMENT_MASK 0x40
+#define COUNTER_INCREMENT_SHIFT 2
+#define COUNTER_INCREMENT_MASK 0x4
 
 static inline css_error set_counter_increment(css_computed_style *style,
 		uint8_t type, css_computed_counter *counter_arr)
@@ -1035,8 +1035,8 @@ static inline css_error set_counter_increment(css_computed_style *style,
 #undef COUNTER_INCREMENT_MASK
 
 #define COUNTER_RESET_INDEX 16
-#define COUNTER_RESET_SHIFT 7
-#define COUNTER_RESET_MASK 0x80
+#define COUNTER_RESET_SHIFT 3
+#define COUNTER_RESET_MASK 0x8
 
 static inline css_error set_counter_reset(css_computed_style *style, uint8_t
 		type, css_computed_counter *counter_arr)
@@ -1107,8 +1107,8 @@ static inline css_error set_cursor(css_computed_style *style, uint8_t type,
 #undef CURSOR_MASK
 
 #define DIRECTION_INDEX 13
-#define DIRECTION_SHIFT 18
-#define DIRECTION_MASK 0xc0000
+#define DIRECTION_SHIFT 14
+#define DIRECTION_MASK 0xc000
 
 static inline css_error set_direction(css_computed_style *style, uint8_t type)
 {
@@ -1143,8 +1143,8 @@ static inline css_error set_display(css_computed_style *style, uint8_t type)
 #undef DISPLAY_MASK
 
 #define EMPTY_CELLS_INDEX 13
-#define EMPTY_CELLS_SHIFT 20
-#define EMPTY_CELLS_MASK 0x300000
+#define EMPTY_CELLS_SHIFT 16
+#define EMPTY_CELLS_MASK 0x30000
 
 static inline css_error set_empty_cells(css_computed_style *style, uint8_t type)
 {
@@ -1160,9 +1160,29 @@ static inline css_error set_empty_cells(css_computed_style *style, uint8_t type)
 #undef EMPTY_CELLS_SHIFT
 #undef EMPTY_CELLS_MASK
 
+#define FILL_INDEX 13
+#define FILL_SHIFT 18
+#define FILL_MASK 0xc0000
+
+static inline css_error set_fill(css_computed_style *style, uint8_t type,
+		css_color color)
+{
+	uint32_t *bits = &style->i.bits[FILL_INDEX];
+
+	/* 2bits: tt : type */
+	*bits = (*bits & ~FILL_MASK) | (((uint32_t)type & 0x3) << FILL_SHIFT);
+
+	style->i.fill = color;
+
+	return CSS_OK;
+}
+#undef FILL_INDEX
+#undef FILL_SHIFT
+#undef FILL_MASK
+
 #define FILL_OPACITY_INDEX 16
-#define FILL_OPACITY_SHIFT 8
-#define FILL_OPACITY_MASK 0x100
+#define FILL_OPACITY_SHIFT 4
+#define FILL_OPACITY_MASK 0x10
 
 static inline css_error set_fill_opacity(css_computed_style *style, uint8_t
 		type, css_fixed fixed)
@@ -1222,8 +1242,8 @@ static inline css_error set_flex_direction(css_computed_style *style, uint8_t
 #undef FLEX_DIRECTION_MASK
 
 #define FLEX_GROW_INDEX 16
-#define FLEX_GROW_SHIFT 9
-#define FLEX_GROW_MASK 0x200
+#define FLEX_GROW_SHIFT 5
+#define FLEX_GROW_MASK 0x20
 
 static inline css_error set_flex_grow(css_computed_style *style, uint8_t type,
 		css_fixed fixed)
@@ -1243,8 +1263,8 @@ static inline css_error set_flex_grow(css_computed_style *style, uint8_t type,
 #undef FLEX_GROW_MASK
 
 #define FLEX_SHRINK_INDEX 16
-#define FLEX_SHRINK_SHIFT 10
-#define FLEX_SHRINK_MASK 0x400
+#define FLEX_SHRINK_SHIFT 6
+#define FLEX_SHRINK_MASK 0x40
 
 static inline css_error set_flex_shrink(css_computed_style *style, uint8_t
 		type, css_fixed fixed)
@@ -1264,8 +1284,8 @@ static inline css_error set_flex_shrink(css_computed_style *style, uint8_t
 #undef FLEX_SHRINK_MASK
 
 #define FLEX_WRAP_INDEX 13
-#define FLEX_WRAP_SHIFT 22
-#define FLEX_WRAP_MASK 0xc00000
+#define FLEX_WRAP_SHIFT 20
+#define FLEX_WRAP_MASK 0x300000
 
 static inline css_error set_flex_wrap(css_computed_style *style, uint8_t type)
 {
@@ -1282,8 +1302,8 @@ static inline css_error set_flex_wrap(css_computed_style *style, uint8_t type)
 #undef FLEX_WRAP_MASK
 
 #define FLOAT_INDEX 13
-#define FLOAT_SHIFT 24
-#define FLOAT_MASK 0x3000000
+#define FLOAT_SHIFT 22
+#define FLOAT_MASK 0xc00000
 
 static inline css_error set_float(css_computed_style *style, uint8_t type)
 {
@@ -1356,8 +1376,8 @@ static inline css_error set_font_size(css_computed_style *style, uint8_t type,
 #undef FONT_SIZE_MASK
 
 #define FONT_STYLE_INDEX 13
-#define FONT_STYLE_SHIFT 26
-#define FONT_STYLE_MASK 0xc000000
+#define FONT_STYLE_SHIFT 24
+#define FONT_STYLE_MASK 0x3000000
 
 static inline css_error set_font_style(css_computed_style *style, uint8_t type)
 {
@@ -1374,8 +1394,8 @@ static inline css_error set_font_style(css_computed_style *style, uint8_t type)
 #undef FONT_STYLE_MASK
 
 #define FONT_VARIANT_INDEX 13
-#define FONT_VARIANT_SHIFT 28
-#define FONT_VARIANT_MASK 0x30000000
+#define FONT_VARIANT_SHIFT 26
+#define FONT_VARIANT_MASK 0xc000000
 
 static inline css_error set_font_variant(css_computed_style *style, uint8_t
 		type)
@@ -1411,8 +1431,8 @@ static inline css_error set_font_weight(css_computed_style *style, uint8_t type)
 #undef FONT_WEIGHT_MASK
 
 #define GRID_AUTO_COLUMNS_INDEX 13
-#define GRID_AUTO_COLUMNS_SHIFT 30
-#define GRID_AUTO_COLUMNS_MASK 0xc0000000
+#define GRID_AUTO_COLUMNS_SHIFT 28
+#define GRID_AUTO_COLUMNS_MASK 0x30000000
 
 static inline css_error set_grid_auto_columns(css_computed_style *style,
 		uint8_t type, lwc_string *string)
@@ -1458,9 +1478,9 @@ static inline css_error set_grid_auto_flow(css_computed_style *style, uint8_t
 #undef GRID_AUTO_FLOW_SHIFT
 #undef GRID_AUTO_FLOW_MASK
 
-#define GRID_AUTO_ROWS_INDEX 15
-#define GRID_AUTO_ROWS_SHIFT 1
-#define GRID_AUTO_ROWS_MASK 0x6
+#define GRID_AUTO_ROWS_INDEX 13
+#define GRID_AUTO_ROWS_SHIFT 30
+#define GRID_AUTO_ROWS_MASK 0xc0000000
 
 static inline css_error set_grid_auto_rows(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -1488,8 +1508,8 @@ static inline css_error set_grid_auto_rows(css_computed_style *style, uint8_t
 #undef GRID_AUTO_ROWS_MASK
 
 #define GRID_COLUMN_END_INDEX 15
-#define GRID_COLUMN_END_SHIFT 3
-#define GRID_COLUMN_END_MASK 0x18
+#define GRID_COLUMN_END_SHIFT 1
+#define GRID_COLUMN_END_MASK 0x6
 
 static inline css_error set_grid_column_end(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -1517,8 +1537,8 @@ static inline css_error set_grid_column_end(css_computed_style *style, uint8_t
 #undef GRID_COLUMN_END_MASK
 
 #define GRID_COLUMN_START_INDEX 15
-#define GRID_COLUMN_START_SHIFT 5
-#define GRID_COLUMN_START_MASK 0x60
+#define GRID_COLUMN_START_SHIFT 3
+#define GRID_COLUMN_START_MASK 0x18
 
 static inline css_error set_grid_column_start(css_computed_style *style,
 		uint8_t type, lwc_string *string)
@@ -1546,8 +1566,8 @@ static inline css_error set_grid_column_start(css_computed_style *style,
 #undef GRID_COLUMN_START_MASK
 
 #define GRID_ROW_END_INDEX 15
-#define GRID_ROW_END_SHIFT 7
-#define GRID_ROW_END_MASK 0x180
+#define GRID_ROW_END_SHIFT 5
+#define GRID_ROW_END_MASK 0x60
 
 static inline css_error set_grid_row_end(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -1575,8 +1595,8 @@ static inline css_error set_grid_row_end(css_computed_style *style, uint8_t
 #undef GRID_ROW_END_MASK
 
 #define GRID_ROW_START_INDEX 15
-#define GRID_ROW_START_SHIFT 9
-#define GRID_ROW_START_MASK 0x600
+#define GRID_ROW_START_SHIFT 7
+#define GRID_ROW_START_MASK 0x180
 
 static inline css_error set_grid_row_start(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -1604,8 +1624,8 @@ static inline css_error set_grid_row_start(css_computed_style *style, uint8_t
 #undef GRID_ROW_START_MASK
 
 #define GRID_TEMPLATE_AREAS_INDEX 15
-#define GRID_TEMPLATE_AREAS_SHIFT 11
-#define GRID_TEMPLATE_AREAS_MASK 0x1800
+#define GRID_TEMPLATE_AREAS_SHIFT 9
+#define GRID_TEMPLATE_AREAS_MASK 0x600
 
 static inline css_error set_grid_template_areas(css_computed_style *style,
 		uint8_t type, lwc_string *string)
@@ -1633,8 +1653,8 @@ static inline css_error set_grid_template_areas(css_computed_style *style,
 #undef GRID_TEMPLATE_AREAS_MASK
 
 #define GRID_TEMPLATE_COLUMNS_INDEX 15
-#define GRID_TEMPLATE_COLUMNS_SHIFT 13
-#define GRID_TEMPLATE_COLUMNS_MASK 0x6000
+#define GRID_TEMPLATE_COLUMNS_SHIFT 11
+#define GRID_TEMPLATE_COLUMNS_MASK 0x1800
 
 static inline css_error set_grid_template_columns(css_computed_style *style,
 		uint8_t type, lwc_string *string)
@@ -1662,8 +1682,8 @@ static inline css_error set_grid_template_columns(css_computed_style *style,
 #undef GRID_TEMPLATE_COLUMNS_MASK
 
 #define GRID_TEMPLATE_ROWS_INDEX 15
-#define GRID_TEMPLATE_ROWS_SHIFT 15
-#define GRID_TEMPLATE_ROWS_MASK 0x18000
+#define GRID_TEMPLATE_ROWS_SHIFT 13
+#define GRID_TEMPLATE_ROWS_MASK 0x6000
 
 static inline css_error set_grid_template_rows(css_computed_style *style,
 		uint8_t type, lwc_string *string)
@@ -1832,8 +1852,8 @@ static inline css_error set_line_height(css_computed_style *style, uint8_t
 #undef LINE_HEIGHT_MASK
 
 #define LIST_STYLE_IMAGE_INDEX 16
-#define LIST_STYLE_IMAGE_SHIFT 11
-#define LIST_STYLE_IMAGE_MASK 0x800
+#define LIST_STYLE_IMAGE_SHIFT 7
+#define LIST_STYLE_IMAGE_MASK 0x80
 
 static inline css_error set_list_style_image(css_computed_style *style, uint8_t
 		type, lwc_string *string)
@@ -1861,8 +1881,8 @@ static inline css_error set_list_style_image(css_computed_style *style, uint8_t
 #undef LIST_STYLE_IMAGE_MASK
 
 #define LIST_STYLE_POSITION_INDEX 15
-#define LIST_STYLE_POSITION_SHIFT 17
-#define LIST_STYLE_POSITION_MASK 0x60000
+#define LIST_STYLE_POSITION_SHIFT 15
+#define LIST_STYLE_POSITION_MASK 0x18000
 
 static inline css_error set_list_style_position(css_computed_style *style,
 		uint8_t type)
@@ -2085,8 +2105,8 @@ static inline css_error set_object_fit(css_computed_style *style, uint8_t type)
 #undef OBJECT_FIT_MASK
 
 #define OPACITY_INDEX 16
-#define OPACITY_SHIFT 12
-#define OPACITY_MASK 0x1000
+#define OPACITY_SHIFT 8
+#define OPACITY_MASK 0x100
 
 static inline css_error set_opacity(css_computed_style *style, uint8_t type,
 		css_fixed fixed)
@@ -2106,8 +2126,8 @@ static inline css_error set_opacity(css_computed_style *style, uint8_t type,
 #undef OPACITY_MASK
 
 #define ORDER_INDEX 16
-#define ORDER_SHIFT 13
-#define ORDER_MASK 0x2000
+#define ORDER_SHIFT 9
+#define ORDER_MASK 0x200
 
 static inline css_error set_order(css_computed_style *style, uint8_t type,
 		int32_t integer)
@@ -2126,8 +2146,8 @@ static inline css_error set_order(css_computed_style *style, uint8_t type,
 #undef ORDER_MASK
 
 #define ORPHANS_INDEX 16
-#define ORPHANS_SHIFT 14
-#define ORPHANS_MASK 0x4000
+#define ORPHANS_SHIFT 10
+#define ORPHANS_MASK 0x400
 
 static inline css_error set_orphans(css_computed_style *style, uint8_t type,
 		int32_t integer)
@@ -2147,8 +2167,8 @@ static inline css_error set_orphans(css_computed_style *style, uint8_t type,
 #undef ORPHANS_MASK
 
 #define OUTLINE_COLOR_INDEX 15
-#define OUTLINE_COLOR_SHIFT 19
-#define OUTLINE_COLOR_MASK 0x180000
+#define OUTLINE_COLOR_SHIFT 17
+#define OUTLINE_COLOR_MASK 0x60000
 
 static inline css_error set_outline_color(css_computed_style *style, uint8_t
 		type, css_color color)
@@ -2366,8 +2386,8 @@ static inline css_error set_page_break_before(css_computed_style *style,
 #undef PAGE_BREAK_BEFORE_MASK
 
 #define PAGE_BREAK_INSIDE_INDEX 15
-#define PAGE_BREAK_INSIDE_SHIFT 21
-#define PAGE_BREAK_INSIDE_MASK 0x600000
+#define PAGE_BREAK_INSIDE_SHIFT 19
+#define PAGE_BREAK_INSIDE_MASK 0x180000
 
 static inline css_error set_page_break_inside(css_computed_style *style,
 		uint8_t type)
@@ -2403,8 +2423,8 @@ static inline css_error set_position(css_computed_style *style, uint8_t type)
 #undef POSITION_MASK
 
 #define QUOTES_INDEX 16
-#define QUOTES_SHIFT 15
-#define QUOTES_MASK 0x8000
+#define QUOTES_SHIFT 11
+#define QUOTES_MASK 0x800
 
 static inline css_error set_quotes(css_computed_style *style, uint8_t type,
 		lwc_string **string_arr)
@@ -2479,6 +2499,27 @@ static inline css_error set_row_gap(css_computed_style *style, uint8_t type,
 #undef ROW_GAP_INDEX
 #undef ROW_GAP_SHIFT
 #undef ROW_GAP_MASK
+
+#define STROKE_INDEX 15
+#define STROKE_SHIFT 21
+#define STROKE_MASK 0x600000
+
+static inline css_error set_stroke(css_computed_style *style, uint8_t type,
+		css_color color)
+{
+	uint32_t *bits = &style->i.bits[STROKE_INDEX];
+
+	/* 2bits: tt : type */
+	*bits = (*bits & ~STROKE_MASK) | (((uint32_t)type & 0x3) <<
+			STROKE_SHIFT);
+
+	style->i.stroke = color;
+
+	return CSS_OK;
+}
+#undef STROKE_INDEX
+#undef STROKE_SHIFT
+#undef STROKE_MASK
 
 #define STROKE_OPACITY_INDEX 15
 #define STROKE_OPACITY_SHIFT 0

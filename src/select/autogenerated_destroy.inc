@@ -56,6 +56,7 @@
 /* set_direction(style, 0, 0, CSS_UNIT_PX); */
 /* set_display(style, 0, 0, CSS_UNIT_PX); */
 /* set_empty_cells(style, 0, 0, CSS_UNIT_PX); */
+/* set_fill(style, 0, 0, CSS_UNIT_PX); */
 /* set_fill_opacity(style, 0, 0, CSS_UNIT_PX); */
 /* set_flex_basis(style, 0, 0, CSS_UNIT_PX); */
 /* set_flex_direction(style, 0, 0, CSS_UNIT_PX); */
@@ -116,6 +117,7 @@
 /* set_quotes(style, 0, 0, CSS_UNIT_PX); */
 /* set_right(style, 0, 0, CSS_UNIT_PX); */
 /* set_row_gap(style, 0, 0, CSS_UNIT_PX); */
+/* set_stroke(style, 0, 0, CSS_UNIT_PX); */
 /* set_stroke_opacity(style, 0, 0, CSS_UNIT_PX); */
 /* set_table_layout(style, 0, 0, CSS_UNIT_PX); */
 /* set_text_align(style, 0, 0, CSS_UNIT_PX); */

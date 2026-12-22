@@ -598,5 +598,13 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_CONTAINER_NAME] = {
 		PROPERTY_FUNCS(container_name),
 		0,
+	},
+	[CSS_PROP_FILL] = {
+		PROPERTY_FUNCS(fill),
+		1,
+	},
+	[CSS_PROP_STROKE] = {
+		PROPERTY_FUNCS(stroke),
+		1,
 	}
 };

@@ -159,6 +159,8 @@ enum css_properties_e {
 	CSS_PROP_JUSTIFY_SELF		= 0x08e,
 	CSS_PROP_CONTAINER_TYPE		= 0x08f,
 	CSS_PROP_CONTAINER_NAME		= 0x090,
+	CSS_PROP_FILL			= 0x091,
+	CSS_PROP_STROKE			= 0x092,
 
 	CSS_N_PROPERTIES
 };
@@ -647,6 +649,14 @@ enum css_justify_items_e {
 	CSS_JUSTIFY_ITEMS_FLEX_END		= CSS_ALIGN_ITEMS_FLEX_END,
 	CSS_JUSTIFY_ITEMS_CENTER		= CSS_ALIGN_ITEMS_CENTER,
 	CSS_JUSTIFY_ITEMS_BASELINE		= CSS_ALIGN_ITEMS_BASELINE
+};
+
+/** Of fill and stroke; paint servers are not supported */
+enum css_paint_e {
+	CSS_PAINT_INHERIT			= 0x0,
+	CSS_PAINT_COLOR				= 0x1,
+	CSS_PAINT_CURRENT_COLOR			= 0x2,
+	CSS_PAINT_NONE				= 0x3
 };
 
 enum css_container_type_e {

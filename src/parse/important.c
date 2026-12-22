@@ -103,6 +103,8 @@ void css__make_style_important(css_style *style)
 			case CSS_PROP_BORDER_LEFT_COLOR:
 			case CSS_PROP_BACKGROUND_COLOR:
 			case CSS_PROP_COLUMN_RULE_COLOR:
+			case CSS_PROP_FILL:
+			case CSS_PROP_STROKE:
 				assert(BACKGROUND_COLOR_SET ==
 				       (enum op_background_color)BORDER_COLOR_SET);
 				assert(BACKGROUND_COLOR_SET ==

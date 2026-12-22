@@ -527,6 +527,14 @@ enum op_justify_items {
 	JUSTIFY_ITEMS_BASELINE		= ALIGN_ITEMS_BASELINE
 };
 
+/* fill and stroke */
+enum op_paint {
+	PAINT_TRANSPARENT		= COLOR_TRANSPARENT,
+	PAINT_CURRENT_COLOR		= COLOR_CURRENT_COLOR,
+	PAINT_NONE			= 0x0002,
+	PAINT_SET			= COLOR_SET
+};
+
 enum op_container_type {
 	CONTAINER_TYPE_NORMAL		= 0x0000,
 	CONTAINER_TYPE_SIZE		= 0x0001,
