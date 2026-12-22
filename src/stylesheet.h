@@ -214,6 +214,10 @@ struct css_stylesheet {
 						 * length in entries */
 	uint32_t string_vector_c;               /**< The number of string
 						 * vector entries used */
+	uint32_t *string_slots;			/**< Numbers of the strings by
+						 * their address, or 0; NULL
+						 * while they are few */
+	uint32_t n_string_slots;		/**< A power of two */
 };
 
 css_error css__stylesheet_style_create(css_stylesheet *sheet,

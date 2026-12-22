@@ -99,7 +99,7 @@ static css_error add_tokens(css_language *c, const parserutils_vector *vector,
 	const css_token *token;
 	const uint32_t start = style->used;
 	size_t length;
-	int32_t end, i;
+	int32_t end, i, depth = 0;
 	css_error error;
 
 	parserutils_vector_get_length((parserutils_vector *) vector, &length);
@@ -136,6 +136,16 @@ static css_error add_tokens(css_language *c, const parserutils_vector *vector,
 				tokenIsChar(token, '}') ||
 				token->type == CSS_TOKEN_INVALID_STRING)
 			return CSS_INVALID;
+		if (token->type == CSS_TOKEN_FUNCTION ||
+				tokenIsChar(token, '('))
+			depth++;
+		else if (tokenIsChar(token, ')'))
+			depth--;
+		if (depth > CSS_VAR_MAX_DEPTH)
+			return CSS_INVALID;
+		if (token->type == CSS_TOKEN_IDENT &&
+				is_called(token->idata, "revert"))
+			c->sheet->uses_revert = true;
 		if (token->idata != NULL) {
 			error = css__stylesheet_string_add(c->sheet,
 					lwc_string_ref(token->idata), &string);
@@ -336,6 +346,7 @@ void css__clear_scratch(css_stylesheet *scratch)
 	for (i = 0; i < scratch->string_vector_c; i++)
 		lwc_string_unref(scratch->string_vector[i]);
 	free(scratch->string_vector);
+	free(scratch->string_slots);
 }
 
 /* ── Text ──────────────────────────────────────────────────────────────── */

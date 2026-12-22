@@ -22,6 +22,61 @@ static css_error _add_selectors(css_stylesheet *sheet, css_rule *rule);
 static css_error _remove_selectors(css_stylesheet *sheet, css_rule *rule);
 static size_t _rule_size(const css_rule *rule);
 
+/** Below so many strings looking at each is as fast as an index */
+#define FEW_STRINGS 32
+
+/** Where the number of a string is in the index, or would go */
+static uint32_t *string_slot(const css_stylesheet *sheet,
+		const lwc_string *string)
+{
+	uint32_t at = lwc_string_hash_value((lwc_string *) string);
+
+	for (;; at++) {
+		uint32_t *slot = &sheet->string_slots[at &
+				(sheet->n_string_slots - 1)];
+
+		/* interned: the same one is at the same address */
+		if (*slot == 0 || sheet->string_vector[*slot - 1] == string)
+			return slot;
+	}
+}
+
+/** Get the number of a string of a sheet, or 0 if it has it not */
+static uint32_t find_string(const css_stylesheet *sheet,
+		const lwc_string *string)
+{
+	uint32_t i;
+
+	if (sheet->string_slots != NULL)
+		return *string_slot(sheet, string);
+	for (i = 0; i < sheet->string_vector_c; i++) {
+		if (sheet->string_vector[i] == string)
+			return i + 1;
+	}
+	return 0;
+}
+
+/** Make the index, or make it larger, if one more string needs that */
+static bool index_strings(css_stylesheet *sheet)
+{
+	const uint32_t n = sheet->string_vector_c;
+	uint32_t *before = sheet->string_slots, i;
+
+	if (n < FEW_STRINGS || (n + 1) * 2 <= sheet->n_string_slots)
+		return true;
+	i = before == NULL ? FEW_STRINGS * 4 : sheet->n_string_slots * 2;
+	sheet->string_slots = calloc(i, sizeof(uint32_t));
+	if (sheet->string_slots == NULL) {
+		sheet->string_slots = before;
+		return false;
+	}
+	sheet->n_string_slots = i;
+	free(before);
+	for (i = 0; i < n; i++)
+		*string_slot(sheet, sheet->string_vector[i]) = i + 1;
+	return true;
+}
+
 /**
  * Add a string to a stylesheet's string vector.
  *
@@ -42,28 +97,17 @@ css_error css__stylesheet_string_add(css_stylesheet *sheet, lwc_string *string, 
 	if (string == NULL)
 		return CSS_BADPARM;
 
-	/* search for the string in the existing vector */
-	for (new_string_number = 0;
-	     new_string_number < sheet->string_vector_c;
-	     new_string_number++) {
-		lwc_error res;
-		bool isequal;
-		res = lwc_string_isequal(string,
-					 sheet->string_vector[new_string_number],
-					 &isequal);
-
-		if (res != lwc_error_ok) {
-			lwc_string_unref(string);
-			return css_error_from_lwc_error(res);
-		}
-
-		if (isequal) {
-			lwc_string_unref(string);
-			*string_number = (new_string_number + 1);
-			return CSS_OK;
-		}
-
+	new_string_number = find_string(sheet, string);
+	if (new_string_number != 0) {
+		lwc_string_unref(string);
+		*string_number = new_string_number;
+		return CSS_OK;
 	}
+	if (index_strings(sheet) == false) {
+		lwc_string_unref(string);
+		return CSS_NOMEM;
+	}
+	new_string_number = sheet->string_vector_c;
 
 	/* string does not exist in current vector, add a new one */
 
@@ -89,6 +133,8 @@ css_error css__stylesheet_string_add(css_stylesheet *sheet, lwc_string *string, 
 	sheet->string_vector_c++;
 	sheet->string_vector[new_string_number] = string;
 	*string_number = (new_string_number + 1);
+	if (sheet->string_slots != NULL)
+		*string_slot(sheet, string) = *string_number;
 
 	return CSS_OK;
 }
@@ -295,6 +341,7 @@ css_error css_stylesheet_destroy(css_stylesheet *sheet)
 
 	if (sheet->string_vector != NULL)
 		free(sheet->string_vector);
+	free(sheet->string_slots);
 
 	css__propstrings_unref();
 

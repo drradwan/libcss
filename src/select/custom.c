@@ -19,13 +19,12 @@
 #include "select/dispatch.h"
 #include "utils/utils.h"
 
-/* Safety limits against pages that mean to use up the stack or the memory; a
- * value beyond them is invalid. The first is how deep properties refer to
- * others that were not looked at yet and fallbacks are nested; the second is
- * the tokens of a value once var() are replaced, which can double with each
- * property (CSS Variables 1, 3.3). */
-#define MAX_DEPTH 200
+/* Safety limits against pages that mean to use up the memory; a value beyond
+ * them is invalid. The first is the tokens of a value once var() are replaced,
+ * which can double with each property (CSS Variables 1, 3.3); the second is
+ * those of all that an element sets, each of which can be a copy of such. */
 #define MAX_TOKENS 16384
+#define MAX_ALL_TOKENS (16 * MAX_TOKENS)
 
 /* ── Values and maps ───────────────────────────────────────────────────── */
 
@@ -259,6 +258,7 @@ struct css_custom_state {
 	uint32_t n_declared, declared_size;
 	uint32_t *slots;		/**< Index + 1 by name, or 0 */
 	uint32_t n_slots;		/**< A power of two, or 0 */
+	uint32_t n_tokens;		/**< Of all values made */
 };
 
 /* documented in custom.h */
@@ -467,7 +467,7 @@ static bool replace(const css_custom_state *custom, css_pseudo_element pseudo,
 {
 	uint32_t i, k;
 
-	if (depth > MAX_DEPTH)
+	if (depth > CSS_VAR_MAX_DEPTH)
 		return false;
 	for (i = 0; i < n; i++) {
 		const declared *d;
@@ -542,6 +542,9 @@ static void make_value(const making *m, declared *d)
 		}
 	}
 
+	if (made.n - from > MAX_ALL_TOKENS - m->custom->n_tokens)
+		goto done;
+	m->custom->n_tokens += made.n - from;
 	d->value = malloc(sizeof(value) + (made.n - from) * sizeof(token));
 	if (d->value == NULL)
 		goto done;
@@ -573,7 +576,7 @@ static void look_at(making *m, declared *d)
 	d->open = true;
 	m->open[m->n_open++] = d - m->custom->declared;
 
-	if (m->depth == MAX_DEPTH) {
+	if (m->depth == CSS_VAR_MAX_DEPTH) {
 		circular = true;
 	} else {
 		m->depth++;

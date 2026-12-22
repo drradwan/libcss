@@ -28,6 +28,11 @@
 #include "stylesheet.h"
 #include "utils/textbuf.h"
 
+/** Safety limit against pages that mean to use up the stack or the time: how
+ * deep brackets in a value with var() are nested, and custom properties refer
+ * to others that were not looked at yet */
+#define CSS_VAR_MAX_DEPTH 200
+
 #define CSS_OP_CUSTOM 0x3fe
 #define CSS_OP_VAR 0x3ff
 
