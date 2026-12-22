@@ -2082,6 +2082,28 @@ css_error parseAny1(css_parser *parser)
 	return done(parser);
 }
 
+/** Add the bracket that would close the last open one to the tokens */
+static css_error close_bracket(css_parser *parser)
+{
+	css_token token;
+	const char *bracket = parserutils_stack_get_current(
+			parser->open_items);
+
+	memset(&token, 0, sizeof(token));
+	token.type = CSS_TOKEN_CHAR;
+	if (lwc_intern_string(bracket, 1, &token.idata) != lwc_error_ok)
+		return CSS_NOMEM;
+	token.data.data = (uint8_t *) lwc_string_data(token.idata);
+	token.data.len = 1;
+	if (parserutils_vector_append(parser->tokens, &token) !=
+			PARSERUTILS_OK) {
+		lwc_string_unref(token.idata);
+		return CSS_NOMEM;
+	}
+	parserutils_stack_pop(parser->open_items, NULL);
+	return CSS_OK;
+}
+
 css_error parseAny(css_parser *parser)
 {
 	enum { Initial = 0, WS = 1, AfterAny0 = 2, WS2 = 3 };
@@ -2180,10 +2202,12 @@ css_error parseAny(css_parser *parser)
 			if (error != CSS_OK)
 				return error;
 
-			/* parse error */
-			parser->parseError = true;
-
-			return done(parser);
+			/* It closes what is open (Syntax 3, 5.4.8, 5.4.9) */
+			error = close_bracket(parser);
+			if (error != CSS_OK)
+				return error;
+			state->substate = WS2;
+			goto ws2;
 		}
 
 		/* Match correct close bracket (grammar ambiguity) */
