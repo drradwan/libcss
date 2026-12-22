@@ -36,6 +36,9 @@ typedef enum css_font_face_format {
 	CSS_FONT_FACE_FORMAT_UNKNOWN 		= 0x10,
 		/* Format specified, but not recognised */
 
+	CSS_FONT_FACE_FORMAT_WOFF2		= 0x20,
+		/* WOFF2, compressed by Brotli; .woff2 */
+
 	/* We don't define CSS_FONT_FACE_SRC_FORMAT_TRUETYPE as might be
 	 * expected, because the CSS3 specification
 	 *  (http://www.w3.org/TR/css3-fonts/, §4.3) says:
@@ -68,6 +71,25 @@ css_error css_font_face_src_get_location(const css_font_face_src *src,
 css_font_face_location_type css_font_face_src_location_type(
 		const css_font_face_src *src);
 css_font_face_format css_font_face_src_format(const css_font_face_src *src);
+
+/** Characters from first to last, by their numbers in Unicode */
+typedef struct css_unicode_range {
+	uint32_t first;
+	uint32_t last;
+} css_unicode_range;
+
+/**
+ * The characters a face is for (its unicode-range)
+ *
+ * \param ranges  updated with them; they are the face's
+ * \param count   updated with how many; 0 means all characters
+ */
+void css_font_face_unicode_ranges(const css_font_face *font_face,
+		const css_unicode_range **ranges, uint32_t *count);
+
+/** The weights a face is for, from 1 to 1000; both are the same for one */
+void css_font_face_weights(const css_font_face *font_face, int *min,
+		int *max);
 
 uint8_t css_font_face_font_style(const css_font_face *font_face);
 uint8_t css_font_face_font_weight(const css_font_face *font_face);

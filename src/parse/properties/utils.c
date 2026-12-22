@@ -1599,6 +1599,8 @@ css_error css__ident_list_to_string(css_language *c,
 	parserutils_error perror;
 	lwc_string *interned;
 	lwc_error lerror;
+	unsigned int count = 0;
+	bool refused = false;
 
 	perror = parserutils_buffer_create(&buffer);
 	if (perror != PARSERUTILS_OK)
@@ -1611,11 +1613,11 @@ css_error css__ident_list_to_string(css_language *c,
 	while (token != NULL && (token->type == CSS_TOKEN_IDENT ||
 			token->type == CSS_TOKEN_S)) {
 		if (token->type == CSS_TOKEN_IDENT) {
-			/* IDENT -- if reserved, reject style */
-			if (reserved != NULL && reserved(c, token)) {
-				error = CSS_INVALID;
-				goto cleanup;
-			}
+			/* IDENT -- a reserved one is a name only with others
+			 * (CSS Fonts 4, 2.1.1: "BBC Reith Serif") */
+			refused = reserved != NULL && count == 0 &&
+					reserved(c, token);
+			count++;
 
 			perror = parserutils_buffer_append(buffer,
 					(const uint8_t *) lwc_string_data(token->idata),
@@ -1637,6 +1639,11 @@ css_error css__ident_list_to_string(css_language *c,
 	/* Rewind context by one step if we consumed an unacceptable token */
 	if (token != NULL)
 		*ctx = *ctx - 1;
+
+	if (refused) {
+		error = CSS_INVALID;
+		goto cleanup;
+	}
 
 	/* Strip trailing whitespace */
 	while (buffer->length > 0 && buffer->data[buffer->length - 1] == ' ')

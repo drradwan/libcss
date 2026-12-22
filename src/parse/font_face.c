@@ -60,6 +60,16 @@ static css_error font_face_parse_font_family(css_language *c,
 	return CSS_OK;
 }
 
+static int least(int a, int b)
+{
+	return a < b ? a : b;
+}
+
+static int most(int a, int b)
+{
+	return a > b ? a : b;
+}
+
 /** Whether a format() is that one (CSS Fonts 4, 4.3.1); a file with variations
  * is of the same kind as one without */
 static bool is_format(lwc_string *string, const char *format)
@@ -87,11 +97,15 @@ static css_error font_face_src_parse_format(css_language *c,
 		consumeWhitespace(vector, ctx);
 
 		token = parserutils_vector_iterate(vector, ctx);
-		if (token == NULL || token->type != CSS_TOKEN_STRING)
+		if (token == NULL || (token->type != CSS_TOKEN_STRING &&
+				token->type != CSS_TOKEN_IDENT))
 			return CSS_INVALID;
 
 		if (is_format(token->idata, "woff-variations")) {
 			*format |= CSS_FONT_FACE_FORMAT_WOFF;
+		} else if (is_format(token->idata, "woff2") ||
+				is_format(token->idata, "woff2-variations")) {
+			*format |= CSS_FONT_FACE_FORMAT_WOFF2;
 		} else if (is_format(token->idata, "truetype-variations") ||
 				is_format(token->idata, "opentype-variations") ||
 				is_format(token->idata, "collection")) {
@@ -133,6 +147,22 @@ static css_error font_face_src_parse_format(css_language *c,
 		return CSS_INVALID;
 
 	return CSS_OK;
+}
+
+/** Pass over tech(), which says what more a font needs: one that has it may still
+ * be of use without */
+static void skip_tech(const parserutils_vector *vector, int32_t *ctx)
+{
+	const css_token *token;
+
+	consumeWhitespace(vector, ctx);
+	token = parserutils_vector_peek(vector, *ctx);
+	if (token == NULL || token->type != CSS_TOKEN_FUNCTION ||
+			is_format(token->idata, "tech") == false)
+		return;
+	do {
+		token = parserutils_vector_iterate(vector, ctx);
+	} while (token != NULL && tokenIsChar(token, ')') == false);
 }
 
 static css_error font_face_src_parse_spec_or_name(css_language *c,
@@ -182,6 +212,7 @@ static css_error font_face_src_parse_spec_or_name(css_language *c,
 				return error;
 			}
 		}
+		skip_tech(vector, ctx);
 	} else if (token->type == CSS_TOKEN_FUNCTION &&
 			lwc_string_caseless_isequal(token->idata,
 					c->strings[LOCAL],
@@ -321,48 +352,62 @@ static css_error font_face_parse_font_weight(css_language *c,
 	int32_t orig_ctx = *ctx;
 	css_error error = CSS_OK;
 	const css_token *token;
-	enum css_font_weight_e weight = 0;
+	enum css_font_weight_e weight = 0, named = 0;
+	static const enum css_font_weight_e weight_names[] = {
+		CSS_FONT_WEIGHT_100, CSS_FONT_WEIGHT_200, CSS_FONT_WEIGHT_300,
+		CSS_FONT_WEIGHT_400, CSS_FONT_WEIGHT_500, CSS_FONT_WEIGHT_600,
+		CSS_FONT_WEIGHT_700, CSS_FONT_WEIGHT_800, CSS_FONT_WEIGHT_900
+	};
+	int weights[2] = { 400, 400 }, n;
 	bool match;
 
-	/* NUMBER (100, 200, 300, 400, 500, 600, 700, 800, 900) |
-	 * IDENT (normal, bold) */
-	token = parserutils_vector_iterate(vector, ctx);
-	if (token == NULL || (token->type != CSS_TOKEN_IDENT &&
-			token->type != CSS_TOKEN_NUMBER)) {
-		*ctx = orig_ctx;
-		return CSS_INVALID;
+	/* [ NUMBER from 1 to 1000 | IDENT (normal, bold) ]{1,2}: the second is
+	 * the end of the weights that a font with variations has (CSS Fonts 4,
+	 * 4.4) */
+	for (n = 0; n < 2; n++) {
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_peek(vector, *ctx);
+		if (token == NULL)
+			break;
+		if (token->type == CSS_TOKEN_NUMBER) {
+			size_t consumed = 0;
+			css_fixed num = css__number_from_lwc_string(token->idata,
+					false, &consumed);
+
+			/* Invalid if there are trailing characters */
+			if (consumed != lwc_string_length(token->idata) ||
+					num < INTTOFIX(1) ||
+					num > INTTOFIX(1000))
+				break;
+			weights[n] = FIXTOINT(num);
+		} else if (token->type == CSS_TOKEN_IDENT &&
+				lwc_string_caseless_isequal(token->idata,
+				c->strings[NORMAL], &match) == lwc_error_ok &&
+				match) {
+			weights[n] = 400;
+			named = CSS_FONT_WEIGHT_NORMAL;
+		} else if (token->type == CSS_TOKEN_IDENT &&
+				lwc_string_caseless_isequal(token->idata,
+				c->strings[BOLD], &match) == lwc_error_ok &&
+				match) {
+			weights[n] = 700;
+			named = CSS_FONT_WEIGHT_BOLD;
+		} else {
+			break;
+		}
+		parserutils_vector_iterate(vector, ctx);
 	}
-
-	if (token->type == CSS_TOKEN_NUMBER) {
-		size_t consumed = 0;
-		css_fixed num = css__number_from_lwc_string(token->idata,
-				true, &consumed);
-		/* Invalid if there are trailing characters */
-		if (consumed != lwc_string_length(token->idata)) {
-			*ctx = orig_ctx;
-			return CSS_INVALID;
-		}
-
-		switch (FIXTOINT(num)) {
-		case 100: weight = CSS_FONT_WEIGHT_100; break;
-		case 200: weight = CSS_FONT_WEIGHT_200; break;
-		case 300: weight = CSS_FONT_WEIGHT_300; break;
-		case 400: weight = CSS_FONT_WEIGHT_400; break;
-		case 500: weight = CSS_FONT_WEIGHT_500; break;
-		case 600: weight = CSS_FONT_WEIGHT_600; break;
-		case 700: weight = CSS_FONT_WEIGHT_700; break;
-		case 800: weight = CSS_FONT_WEIGHT_800; break;
-		case 900: weight = CSS_FONT_WEIGHT_900; break;
-		default: error = CSS_INVALID;
-		}
-	} else if ((lwc_string_caseless_isequal(token->idata,
-			c->strings[NORMAL], &match) == lwc_error_ok && match)) {
-		weight = CSS_FONT_WEIGHT_NORMAL;
-	} else if ((lwc_string_caseless_isequal(token->idata,
-			c->strings[BOLD], &match) == lwc_error_ok && match)) {
-		weight = CSS_FONT_WEIGHT_BOLD;
-	} else {
+	if (n == 0) {
 		error = CSS_INVALID;
+	} else {
+		if (n == 1)
+			weights[1] = weights[0];
+		font_face->weight_min = least(weights[0], weights[1]);
+		font_face->weight_max = most(weights[0], weights[1]);
+		weight = weight_names[(most(100, least(900,
+				font_face->weight_min)) + 50) / 100 - 1];
+		if (n == 1 && named != 0)
+			weight = named;
 	}
 
 	if (error == CSS_OK) {
@@ -373,6 +418,91 @@ static css_error font_face_parse_font_weight(css_language *c,
 	}
 
 	return error;
+}
+
+/** Read hexadecimal digits, and after them '?', which stand for any */
+static bool read_hex(const char **at, const char *end, uint32_t *first,
+		uint32_t *last)
+{
+	const char *start = *at;
+	bool any = false;
+
+	*first = *last = 0;
+	for (; *at < end && *at - start < 6; (*at)++) {
+		const char c = **at;
+		uint32_t digit;
+
+		if (c == '?')
+			any = true;
+		else if (any)
+			return false;
+		if (c >= '0' && c <= '9')
+			digit = c - '0';
+		else if ((c | 0x20) >= 'a' && (c | 0x20) <= 'f')
+			digit = (c | 0x20) - 'a' + 10;
+		else if (c == '?')
+			digit = 0;
+		else
+			break;
+		*first = *first << 4 | digit;
+		*last = *last << 4 | (c == '?' ? 15 : digit);
+	}
+	return *at > start;
+}
+
+static css_error font_face_parse_unicode_range(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_font_face *font_face)
+{
+	css_unicode_range *ranges = NULL;
+	const css_token *token;
+	uint32_t count = 0;
+
+	/* UNICODE-RANGE [ ',' UNICODE-RANGE ]* */
+	do {
+		const char *at, *end;
+		css_unicode_range r, *more;
+		uint32_t ignored;
+
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL || token->type != CSS_TOKEN_UNICODE_RANGE)
+			goto invalid;
+		at = lwc_string_data(token->idata);	/* without U+ */
+		end = lwc_string_data(token->idata) +
+				lwc_string_length(token->idata);
+		if (read_hex(&at, end, &r.first, &r.last) == false)
+			goto invalid;
+		if (at < end && *at == '-') {
+			at++;
+			if (r.first != r.last || read_hex(&at, end, &r.last,
+					&ignored) == false ||
+					ignored != r.last)
+				goto invalid;
+		}
+		if (at != end || r.first > r.last || r.last > 0x10ffff)
+			goto invalid;
+		more = realloc(ranges, (count + 1) * sizeof(*ranges));
+		if (more == NULL) {
+			free(ranges);
+			return CSS_NOMEM;
+		}
+		ranges = more;
+		ranges[count++] = r;
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+	} while (token != NULL && tokenIsChar(token, ','));
+	if (token != NULL)
+		goto invalid;
+
+	free(font_face->ranges);
+	font_face->ranges = ranges;
+	font_face->n_ranges = count;
+	return CSS_OK;
+
+invalid:
+	free(ranges);
+	return CSS_INVALID;
 }
 
 /**
@@ -420,6 +550,8 @@ css_error css__parse_font_descriptor(css_language *c,
 			c->strings[FONT_WEIGHT], &match) == lwc_error_ok &&
 			match) {
 		return font_face_parse_font_weight(c, vector, ctx, font_face);
+	} else if (is_format(descriptor->idata, "unicode-range")) {
+		return font_face_parse_unicode_range(c, vector, ctx, font_face);
 	}
 
 	return CSS_INVALID;

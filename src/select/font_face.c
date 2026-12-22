@@ -27,7 +27,10 @@ static const css_font_face default_font_face = {
 	NULL,
 	NULL,
 	0,
-	{ (CSS_FONT_WEIGHT_NORMAL << 2) | CSS_FONT_STYLE_NORMAL }
+	{ (CSS_FONT_WEIGHT_NORMAL << 2) | CSS_FONT_STYLE_NORMAL },
+	400, 400,
+	NULL,
+	0
 };
 
 /**
@@ -72,6 +75,7 @@ css_error css__font_face_destroy(css_font_face *font_face)
 	if (font_face->srcs != NULL)
 		font_faces_srcs_destroy(font_face);
 
+	free(font_face->ranges);
 	free(font_face);
 
 	return CSS_OK;
@@ -117,6 +121,21 @@ css_error css_font_face_get_font_family(const css_font_face *font_face,
 	*font_family = font_face->font_family;
 
 	return CSS_OK;
+}
+
+/* Exported function documented in libcss/font_face.h */
+void css_font_face_unicode_ranges(const css_font_face *font_face,
+		const css_unicode_range **ranges, uint32_t *count)
+{
+	*ranges = font_face->ranges;
+	*count = font_face->n_ranges;
+}
+
+/* Exported function documented in libcss/font_face.h */
+void css_font_face_weights(const css_font_face *font_face, int *min, int *max)
+{
+	*min = font_face->weight_min;
+	*max = font_face->weight_max;
 }
 
 /**

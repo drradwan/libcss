@@ -35,6 +35,12 @@ struct css_font_face {
 	 *  1 __wwwwss	font-weight | font-style
 	 */
 	uint8_t bits[1];
+
+	/* The weights it is for, where bits has the nearest to the first */
+	uint16_t weight_min, weight_max;
+
+	css_unicode_range *ranges;	/* NULL for all characters */
+	uint32_t n_ranges;
 };
 
 css_error css__font_face_create(css_font_face **result);
