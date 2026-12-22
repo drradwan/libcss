@@ -72,11 +72,13 @@ typedef struct {
 struct css_mq_cond_or_feature {
 	enum {
 		CSS_MQ_FEATURE,
-		CSS_MQ_COND
+		CSS_MQ_COND,
+		CSS_MQ_UNKNOWN	/* neither true nor false */
 	} type;
 	union {
 		css_mq_cond *cond;
 		css_mq_feature *feat;
+		char *text;	/* of an unknown one */
 	} data;
 };
 

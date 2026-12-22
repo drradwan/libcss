@@ -15,6 +15,8 @@
 #include "bytecode/bytecode.h"
 #include "parse/mq.h"
 #include "parse/properties/utils.h"
+#include "parse/custom.h"
+#include "utils/textbuf.h"
 #include "utils/utils.h"
 
 static void css__mq_value_destroy(css_mq_value *value)
@@ -61,6 +63,9 @@ static void css__mq_cond_or_feature_destroy(
 		case CSS_MQ_COND:
 			css__mq_cond_destroy(cond_or_feature->data.cond);
 			break;
+		case CSS_MQ_UNKNOWN:
+			free(cond_or_feature->data.text);
+			break;
 		}
 		free(cond_or_feature);
 	}
@@ -80,7 +85,7 @@ void css__mq_query_destroy(css_mq_query *media)
 
 static css_error mq_parse_condition(lwc_string **strings,
 		const parserutils_vector *vector, int32_t *ctx,
-		bool permit_or, css_mq_cond **cond);
+		bool permit_or, uint32_t depth, css_mq_cond **cond);
 
 static css_error mq_parse_ratio(
 		const parserutils_vector *vector, int32_t *ctx,
@@ -529,124 +534,69 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 	return CSS_OK;
 }
 
-/*
- * Consume any value
+/* Safety limit: brackets in brackets that are followed by recursion, each read
+ * again where it is not known; pages nest two or three. Fails if larger: a page
+ * can use up the stack */
+#define MQ_MAX_DEPTH 32
+
+/**
+ * Read what may be a condition one day (Media Queries 4, 3, <general-enclosed>)
  *
- * CSS Syntax Module Level 3: 8.2
+ * \param ctx  At the bracket or the function; updated to after its end
  */
-static css_error mq_parse_consume_any_value(lwc_string **strings,
+static css_error mq_parse_general_enclosed(
 		const parserutils_vector *vector, int32_t *ctx,
-		bool until, const char until_char)
+		css_mq_cond_or_feature **result)
 {
+	css_token_type before = CSS_TOKEN_EOF;
+	textbuf b = { NULL, 0, 0, false };
 	const css_token *token;
-	css_error error;
+	uint32_t depth = 0, n = 0;
 
-	while (true) {
-		consumeWhitespace(vector, ctx);
-
+	do {
 		token = parserutils_vector_iterate(vector, ctx);
-		if (token == NULL) {
+		if (token == NULL || token->type == CSS_TOKEN_INVALID_STRING) {
+			free(b.text);
 			return CSS_INVALID;
 		}
+		if (token->type == CSS_TOKEN_FUNCTION ||
+				tokenIsChar(token, '(') ||
+				tokenIsChar(token, '[') ||
+				tokenIsChar(token, '{'))
+			depth++;
+		else if (tokenIsChar(token, ')') || tokenIsChar(token, ']') ||
+				tokenIsChar(token, '}'))
+			depth--;
+		if (token->type != CSS_TOKEN_S)
+			n++;
+		css__text_token(&b, before, token->type,
+				token->type == CSS_TOKEN_S ? NULL :
+				token->idata);
+		before = token->type;
+	} while (depth > 0);
 
-		switch (token->type) {
-		case CSS_TOKEN_INVALID_STRING:
-			return CSS_INVALID;
-
-		case CSS_TOKEN_CHAR:
-			if (until && tokenIsChar(token, until_char)) {
-				/* Found matching close bracket */
-				return CSS_OK;
-
-			} else if (tokenIsChar(token, ')') ||
-			           tokenIsChar(token, ']') ||
-			           tokenIsChar(token, '}')) {
-				/* Non-matching close bracket */
-				return CSS_INVALID;
-			}
-			if (tokenIsChar(token, '(')) {
-				/* Need to consume until matching bracket. */
-				error = mq_parse_consume_any_value(strings,
-						vector, ctx, true, ')');
-				if (error != CSS_OK) {
-					return error;
-				}
-			} else if (tokenIsChar(token, '[')) {
-				/* Need to consume until matching bracket. */
-				error = mq_parse_consume_any_value(strings,
-						vector, ctx, true, ']');
-				if (error != CSS_OK) {
-					return error;
-				}
-			} else if (tokenIsChar(token, '{')) {
-				/* Need to consume until matching bracket. */
-				error = mq_parse_consume_any_value(strings,
-						vector, ctx, true, '}');
-				if (error != CSS_OK) {
-					return error;
-				}
-			}
-			break;
-
-		default:
-			break;
-		}
-	}
-
-	return CSS_OK;
-}
-
-static css_error mq_parse_general_enclosed(lwc_string **strings,
-		const parserutils_vector *vector, int32_t *ctx)
-{
-	const css_token *token;
-	css_error error;
-
-	/* <general-enclosed> = [ <function-token> <any-value> ) ]
-	 *                    | ( <ident> <any-value> )
-	 */
-
-	token = parserutils_vector_iterate(vector, ctx);
-	if (token == NULL) {
+	/* "()" is none */
+	if (n < 3) {
+		free(b.text);
 		return CSS_INVALID;
 	}
-
-	switch (token->type) {
-	case CSS_TOKEN_FUNCTION:
-		error = mq_parse_consume_any_value(strings, vector, ctx,
-				true, ')');
-		if (error != CSS_OK) {
-			return error;
-		}
-
-		token = parserutils_vector_peek(vector, *ctx);
-		if (!tokenIsChar(token, ')')) {
-			return CSS_INVALID;
-		}
-		break;
-
-	case CSS_TOKEN_IDENT:
-		error = mq_parse_consume_any_value(strings, vector, ctx,
-				false, '\0');
-		if (error != CSS_OK) {
-			return error;
-		}
-		break;
-
-	default:
-		return CSS_INVALID;
+	*result = calloc(1, sizeof(**result));
+	if (*result == NULL) {
+		free(b.text);
+		return CSS_NOMEM;
 	}
-
+	(*result)->type = CSS_MQ_UNKNOWN;
+	(*result)->data.text = css__text_done_any(&b);
 	return CSS_OK;
 }
 
 static css_error mq_parse_media_in_parens(lwc_string **strings,
-		const parserutils_vector *vector, int32_t *ctx,
+		const parserutils_vector *vector, int32_t *ctx, uint32_t depth,
 		css_mq_cond_or_feature **cond_or_feature)
 {
 	const css_token *token;
+	const int32_t start = *ctx;
 	bool match;
-	int old_ctx;
 	css_mq_cond_or_feature *result = NULL;
 	css_error error = CSS_OK;
 
@@ -658,7 +608,12 @@ static css_error mq_parse_media_in_parens(lwc_string **strings,
 	//	  IDENT | NUMBER | DIMENSION | RATIO -> feature
 
 	token = parserutils_vector_iterate(vector, ctx);
-	if (token == NULL || tokenIsChar(token, '(') == false) {
+	if (token != NULL && token->type == CSS_TOKEN_FUNCTION) {
+		*ctx = start;
+		return mq_parse_general_enclosed(vector, ctx, cond_or_feature);
+	}
+	if (token == NULL || tokenIsChar(token, '(') == false ||
+			depth >= MQ_MAX_DEPTH) {
 		return CSS_INVALID;
 	}
 
@@ -669,17 +624,17 @@ static css_error mq_parse_media_in_parens(lwc_string **strings,
 		return CSS_INVALID;
 	}
 
-	old_ctx = *ctx;
-
 	if (tokenIsChar(token, '(') || (token->type == CSS_TOKEN_IDENT &&
 			lwc_string_caseless_isequal(token->idata,
 				strings[NOT], &match) == lwc_error_ok &&
 			match)) {
 		css_mq_cond *cond;
-		error = mq_parse_condition(strings, vector, ctx, true, &cond);
+		error = mq_parse_condition(strings, vector, ctx, true,
+				depth + 1, &cond);
 		if (error == CSS_OK) {
 			token = parserutils_vector_iterate(vector, ctx);
 			if (tokenIsChar(token, ')') == false) {
+				css__mq_cond_destroy(cond);
 				return CSS_INVALID;
 			}
 
@@ -714,19 +669,13 @@ static css_error mq_parse_media_in_parens(lwc_string **strings,
 		}
 	}
 
-	*ctx = old_ctx;
-	error = mq_parse_general_enclosed(strings, vector, ctx);
-	if (error != CSS_OK) {
-		return error;
-	}
-
-	*cond_or_feature = NULL;
-	return CSS_OK;
+	*ctx = start;
+	return mq_parse_general_enclosed(vector, ctx, cond_or_feature);
 }
 
 static css_error mq_parse_condition(lwc_string **strings,
 		const parserutils_vector *vector, int32_t *ctx,
-		bool permit_or, css_mq_cond **cond)
+		bool permit_or, uint32_t depth, css_mq_cond **cond)
 {
 	const css_token *token;
 	bool match = false;
@@ -743,12 +692,12 @@ static css_error mq_parse_condition(lwc_string **strings,
 	 */
 
 	token = parserutils_vector_peek(vector, *ctx);
-	if (token == NULL ||
-			(tokenIsChar(token, '(') == false &&
-			token->type != CSS_TOKEN_IDENT &&
+	if (token != NULL && token->type == CSS_TOKEN_IDENT &&
 			lwc_string_caseless_isequal(token->idata,
-				strings[NOT], &match) != lwc_error_ok &&
-			match == false)) {
+				strings[NOT], &match) != lwc_error_ok)
+		return CSS_NOMEM;
+	if (token == NULL || (tokenIsChar(token, '(') == false &&
+			token->type != CSS_TOKEN_FUNCTION && match == false)) {
 		return CSS_INVALID;
 	}
 
@@ -758,13 +707,13 @@ static css_error mq_parse_condition(lwc_string **strings,
 	}
 	memset(result, 0, sizeof(*result));
 
-	if (tokenIsChar(token, '(') == false) {
-		/* Must be "not" */
+	if (match) {
+		/* "not" */
 		parserutils_vector_iterate(vector, ctx);
 		consumeWhitespace(vector, ctx);
 
 		error = mq_parse_media_in_parens(strings,
-				vector, ctx, &cond_or_feature);
+				vector, ctx, depth, &cond_or_feature);
 		if (error != CSS_OK) {
 			css__mq_cond_destroy(result);
 			return CSS_INVALID;
@@ -788,7 +737,7 @@ static css_error mq_parse_condition(lwc_string **strings,
 	/* FOLLOW(media-condition) := RPAREN | COMMA | EOF */
 	while (token != NULL && tokenIsChar(token, ')') == false &&
 			tokenIsChar(token, ',') == false) {
-		error = mq_parse_media_in_parens(strings, vector, ctx,
+		error = mq_parse_media_in_parens(strings, vector, ctx, depth,
 				&cond_or_feature);
 		if (error != CSS_OK) {
 			css__mq_cond_destroy(result);
@@ -949,7 +898,8 @@ static css_error mq_parse_media_query(lwc_string **strings,
 	consumeWhitespace(vector, ctx);
 
 	token = parserutils_vector_peek(vector, *ctx);
-	if (tokenIsChar(token, '(')) {
+	if (tokenIsChar(token, '(') || (token != NULL &&
+			token->type == CSS_TOKEN_FUNCTION)) {
 		is_condition = true;
 	} else if (token != NULL && token->type == CSS_TOKEN_IDENT &&
 			lwc_string_caseless_isequal(token->idata,
@@ -961,7 +911,8 @@ static css_error mq_parse_media_query(lwc_string **strings,
 		consumeWhitespace(vector, ctx);
 
 		token = parserutils_vector_peek(vector, *ctx);
-		if (tokenIsChar(token, '(')) {
+		if (tokenIsChar(token, '(') || (token != NULL &&
+				token->type == CSS_TOKEN_FUNCTION)) {
 			is_condition = true;
 		}
 
@@ -976,7 +927,7 @@ static css_error mq_parse_media_query(lwc_string **strings,
 
 	if (is_condition) {
 		/* media-condition */
-		error = mq_parse_condition(strings, vector, ctx, true,
+		error = mq_parse_condition(strings, vector, ctx, true, 0,
 				&result->cond);
 		if (error != CSS_OK) {
 			free(result);
@@ -1031,7 +982,7 @@ static css_error mq_parse_media_query(lwc_string **strings,
 
 		consumeWhitespace(vector, ctx);
 
-		error = mq_parse_condition(strings, vector, ctx, false,
+		error = mq_parse_condition(strings, vector, ctx, false, 0,
 				&result->cond);
 		if (error != CSS_OK) {
 			free(result);

@@ -382,6 +382,9 @@ static void write_media_condition(textbuf *b, const css_mq_cond *cond,
 			css__text_str(b, cond->op ? " or " : " and ");
 		if (part->type == CSS_MQ_FEATURE)
 			write_media_feature(b, part->data.feat);
+		else if (part->type == CSS_MQ_UNKNOWN)
+			css__text_str(b, part->data.text != NULL ?
+					part->data.text : "");
 		else
 			write_media_condition(b, part->data.cond, true);
 	}

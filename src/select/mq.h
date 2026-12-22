@@ -327,6 +327,8 @@ static inline mq_result mq_match_condition(
 			part_matched = mq_match_feature(
 					cond->parts[i]->data.feat,
 					unit_ctx, media, str);
+		} else if (cond->parts[i]->type == CSS_MQ_UNKNOWN) {
+			part_matched = MQ_UNKNOWN;
 		} else {
 			assert(cond->parts[i]->type == CSS_MQ_COND);
 			part_matched = mq_match_condition(
