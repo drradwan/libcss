@@ -6,6 +6,8 @@
  */
 
 #include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <parserutils/utils/stack.h>
@@ -100,6 +102,8 @@ static css_error parseSelectorList(css_language *c,
 		const parserutils_vector *vector, css_rule *rule);
 
 /* Declaration parsing */
+static css_error parseSupports(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx, bool *supported);
 static css_error parseProperty(css_language *c,
 		const css_token *property, const parserutils_vector *vector,
 		int32_t *ctx, css_rule *rule);
@@ -347,6 +351,283 @@ css_error handleEndRuleset(css_language *c, const parserutils_vector *vector)
 	return CSS_OK;
 }
 
+/** Add a rule that only holds others: @supports that holds, or @layer */
+static css_error addGroup(css_language *c, css_rule *parent, lwc_string *layer,
+		css_rule **result)
+{
+	css_mq_query *media = calloc(1, sizeof(*media));
+	css_rule *rule;
+	css_error error;
+
+	if (media == NULL)
+		return CSS_NOMEM;
+	media->type = CSS_MEDIA_ALL;
+	error = css__stylesheet_rule_create(c->sheet, CSS_RULE_MEDIA, &rule);
+	if (error != CSS_OK) {
+		css__mq_query_destroy(media);
+		return error;
+	}
+	css__stylesheet_rule_set_media(c->sheet, rule, media);
+	((css_rule_media *) rule)->layer = layer;
+	error = css__stylesheet_add_rule(c->sheet, rule, parent);
+	if (error != CSS_OK) {
+		css__stylesheet_rule_destroy(c->sheet, rule);
+		return error;
+	}
+	c->state = HAD_RULE;
+	*result = rule;
+	return CSS_OK;
+}
+
+/** Have the sheet know a layer, in the one that a rule is in */
+static css_error addLayer(css_language *c, const css_rule *parent,
+		const char *name, size_t len, lwc_string **layer)
+{
+	const lwc_string *outer = NULL;
+	lwc_string *full, **grown;
+	char *text;
+	size_t outer_len;
+	uint32_t i;
+	bool ok;
+
+	for (; parent != NULL && outer == NULL; parent = parent->ptype ==
+			CSS_RULE_PARENT_RULE ? parent->parent : NULL)
+		outer = ((const css_rule_media *) parent)->layer;
+	outer_len = outer != NULL ? lwc_string_length(outer) + 1 : 0;
+	text = malloc(outer_len + len + 1);
+	if (text == NULL)
+		return CSS_NOMEM;
+	if (outer != NULL) {
+		memcpy(text, lwc_string_data(outer), outer_len - 1);
+		text[outer_len - 1] = '.';
+	}
+	memcpy(text + outer_len, name, len);
+	ok = lwc_intern_string(text, outer_len + len, &full) == lwc_error_ok;
+	free(text);
+	if (ok == false)
+		return CSS_NOMEM;
+
+	for (i = 0; i < c->sheet->n_layers; i++) {
+		if (c->sheet->layers[i] == full) {
+			lwc_string_unref(full);
+			*layer = full;	/* the sheet's */
+			return CSS_OK;
+		}
+	}
+	grown = realloc(c->sheet->layers, (i + 1) * sizeof(*grown));
+	if (grown == NULL) {
+		lwc_string_unref(full);
+		return CSS_NOMEM;
+	}
+	c->sheet->layers = grown;
+	grown[c->sheet->n_layers++] = full;
+	*layer = full;
+	return CSS_OK;
+}
+
+/**
+ * Read the names after @layer (Cascade 5, 6.4.4)
+ *
+ * \param layer  Updated with the last of them, or with one that has no name
+ */
+static css_error parseLayers(css_language *c, const parserutils_vector *vector,
+		int32_t *ctx, const css_rule *parent, lwc_string **layer)
+{
+	char name[256];		/* longer ones are refused */
+	size_t len = 0;
+	const css_token *token;
+	css_error error;
+
+	consumeWhitespace(vector, ctx);
+	if (parserutils_vector_peek(vector, *ctx) == NULL) {
+		/* No page can write this name */
+		len = snprintf(name, sizeof(name), "\1%p-%u",
+				(void *) c->sheet, c->sheet->n_layers);
+		return addLayer(c, parent, name, len, layer);
+	}
+	while (true) {
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL || token->type != CSS_TOKEN_IDENT ||
+				len + lwc_string_length(token->idata) + 1 >
+				sizeof(name))
+			return CSS_INVALID;
+		memcpy(name + len, lwc_string_data(token->idata),
+				lwc_string_length(token->idata));
+		len += lwc_string_length(token->idata);
+		if (tokenIsChar(parserutils_vector_peek(vector, *ctx), '.')) {
+			parserutils_vector_iterate(vector, ctx);
+			name[len++] = '.';
+			continue;
+		}
+		error = addLayer(c, parent, name, len, layer);
+		if (error != CSS_OK)
+			return error;
+		len = 0;
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL)
+			return CSS_OK;
+		if (tokenIsChar(token, ',') == false)
+			return CSS_INVALID;
+		consumeWhitespace(vector, ctx);
+	}
+}
+
+/** Take the tokens up to the parenthesis that ends what began before ctx */
+static css_error takeEnclosed(const parserutils_vector *vector, int32_t *ctx,
+		parserutils_vector **inside)
+{
+	const css_token *token;
+	int depth = 1;
+
+	if (parserutils_vector_create(sizeof(css_token), 16, inside) !=
+			PARSERUTILS_OK)
+		return CSS_NOMEM;
+	while ((token = parserutils_vector_iterate(vector, ctx)) != NULL) {
+		if (token->type == CSS_TOKEN_FUNCTION ||
+				tokenIsChar(token, '('))
+			depth++;
+		else if (tokenIsChar(token, ')') && --depth == 0)
+			return CSS_OK;
+		if (parserutils_vector_append(*inside, (void *) token) !=
+				PARSERUTILS_OK)
+			break;
+	}
+	parserutils_vector_destroy(*inside);
+	return token == NULL ? CSS_INVALID : CSS_NOMEM;
+}
+
+static bool isIdent(css_language *c, const css_token *token, int string)
+{
+	bool match;
+
+	return token != NULL && token->type == CSS_TOKEN_IDENT &&
+			lwc_string_caseless_isequal(token->idata,
+			c->strings[string], &match) == lwc_error_ok && match;
+}
+
+/** Whether our parser takes a declaration, or a selector */
+static css_error supportsTokens(css_language *c, parserutils_vector *tokens,
+		bool selector, bool *supported)
+{
+	const css_token *token;
+	int32_t ctx = 0;
+	css_error error;
+
+	*supported = false;
+	consumeWhitespace(tokens, &ctx);
+	if (selector) {
+		css_selector *sel = NULL;
+
+		if (parserutils_vector_peek(tokens, ctx) == NULL)
+			return CSS_OK;
+		error = parseSelector(c, tokens, &ctx, &sel);
+		if (error == CSS_OK) {
+			consumeWhitespace(tokens, &ctx);
+			*supported = parserutils_vector_peek(tokens, ctx) ==
+					NULL;
+			css__stylesheet_selector_destroy(c->sheet, sel);
+		}
+	} else {
+		css_rule *rule;
+
+		token = parserutils_vector_iterate(tokens, &ctx);
+		consumeWhitespace(tokens, &ctx);
+		if (token == NULL || token->type != CSS_TOKEN_IDENT ||
+				tokenIsChar(parserutils_vector_iterate(tokens,
+				&ctx), ':') == false)
+			return CSS_OK;
+		consumeWhitespace(tokens, &ctx);
+		error = css__stylesheet_rule_create(c->sheet,
+				CSS_RULE_SELECTOR, &rule);
+		if (error != CSS_OK)
+			return error;
+		error = parseProperty(c, token, tokens, &ctx, rule);
+		*supported = error == CSS_OK;
+		css__stylesheet_rule_destroy(c->sheet, rule);
+	}
+	return error == CSS_NOMEM ? error : CSS_OK;
+}
+
+/** Read one part of a condition, in parentheses */
+static css_error parseSupportsPart(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx, bool *supported)
+{
+	const css_token *token = parserutils_vector_iterate(vector, ctx);
+	parserutils_vector *inside;
+	bool match = false, function;
+	int32_t at = 0;
+	css_error error;
+
+	*supported = false;
+	function = token != NULL && token->type == CSS_TOKEN_FUNCTION;
+	if (function == false && tokenIsChar(token, '(') == false)
+		return CSS_INVALID;
+	if (function && (lwc_string_caseless_isequal(token->idata,
+			c->strings[SELECTOR], &match) != lwc_error_ok))
+		return CSS_NOMEM;
+	error = takeEnclosed(vector, ctx, &inside);
+	if (error != CSS_OK)
+		return error;
+	consumeWhitespace(inside, &at);
+	token = parserutils_vector_peek(inside, at);
+	if (function) {
+		/* No other function is known, so it does not hold */
+		if (match)
+			error = supportsTokens(c, inside, true, supported);
+	} else if (token != NULL && (tokenIsChar(token, '(') ||
+			isIdent(c, token, NOT) ||
+			token->type == CSS_TOKEN_FUNCTION)) {
+		error = parseSupports(c, inside, &at, supported);
+		if (error == CSS_INVALID)
+			error = CSS_OK;
+	} else {
+		error = supportsTokens(c, inside, false, supported);
+	}
+	parserutils_vector_destroy(inside);
+	return error;
+}
+
+/** Read the condition of @supports (Conditional 3, 6), and what comes of it */
+static css_error parseSupports(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx, bool *supported)
+{
+	css_error error;
+	bool part;
+	int op = 0;
+
+	consumeWhitespace(vector, ctx);
+	if (isIdent(c, parserutils_vector_peek(vector, *ctx), NOT)) {
+		parserutils_vector_iterate(vector, ctx);
+		consumeWhitespace(vector, ctx);
+		error = parseSupportsPart(c, vector, ctx, &part);
+		*supported = !part;
+		consumeWhitespace(vector, ctx);
+		return error == CSS_OK && parserutils_vector_peek(vector,
+				*ctx) != NULL ? CSS_INVALID : error;
+	}
+	error = parseSupportsPart(c, vector, ctx, supported);
+	while (error == CSS_OK) {
+		const css_token *token;
+		int now;
+
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL)
+			break;
+		now = isIdent(c, token, AND) ? AND :
+				isIdent(c, token, OR) ? OR : 0;
+		if (now == 0 || (op != 0 && op != now))
+			return CSS_INVALID;
+		op = now;
+		consumeWhitespace(vector, ctx);
+		error = parseSupportsPart(c, vector, ctx, &part);
+		*supported = op == AND ? *supported && part :
+				*supported || part;
+	}
+	return error;
+}
+
 css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 {
 	parserutils_error perror;
@@ -355,12 +636,21 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 	const css_token *atkeyword = NULL;
 	int32_t ctx = 0;
 	bool match = false;
-	css_rule *rule;
+	css_rule *rule, *parent = NULL;
+	context_entry *cur;
 	css_error error;
 
 	/* vector contains: ATKEYWORD ws any0 */
 
 	assert(c != NULL);
+
+	/* In a block, only one that holds statements can have it */
+	cur = parserutils_stack_get_current(c->context);
+	if (cur != NULL && cur->type != CSS_PARSER_START_STYLESHEET) {
+		parent = cur->data;
+		if (parent == NULL || parent->type != CSS_RULE_MEDIA)
+			return CSS_INVALID;
+	}
 
 	atkeyword = parserutils_vector_iterate(vector, &ctx);
 
@@ -563,7 +853,7 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 			return error;
 		}
 
-		error = css__stylesheet_add_rule(c->sheet, rule, NULL);
+		error = css__stylesheet_add_rule(c->sheet, rule, parent);
 		if (error != CSS_OK) {
 			css__stylesheet_rule_destroy(c->sheet, rule);
 			return error;
@@ -574,6 +864,28 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 
 		c->state = HAD_RULE;
 	} else if (lwc_string_caseless_isequal(atkeyword->idata,
+			c->strings[SUPPORTS], &match) == lwc_error_ok &&
+			match) {
+		bool supported = false;
+
+		/* What is in one that does not hold is skipped */
+		error = parseSupports(c, vector, &ctx, &supported);
+		if (error != CSS_OK || supported == false)
+			return error != CSS_OK ? error : CSS_INVALID;
+		error = addGroup(c, parent, NULL, &rule);
+		if (error != CSS_OK)
+			return error;
+	} else if (lwc_string_caseless_isequal(atkeyword->idata,
+			c->strings[LAYER], &match) == lwc_error_ok && match) {
+		lwc_string *layer;
+
+		error = parseLayers(c, vector, &ctx, parent, &layer);
+		if (error != CSS_OK)
+			return error;
+		error = addGroup(c, parent, layer, &rule);
+		if (error != CSS_OK)
+			return error;
+	} else if (lwc_string_caseless_isequal(atkeyword->idata,
 			c->strings[FONT_FACE], &match) == lwc_error_ok &&
 			match) {
 		error = css__stylesheet_rule_create(c->sheet,
@@ -583,7 +895,7 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 
 		consumeWhitespace(vector, &ctx);
 
-		error = css__stylesheet_add_rule(c->sheet, rule, NULL);
+		error = css__stylesheet_add_rule(c->sheet, rule, parent);
 		if (error != CSS_OK) {
 			css__stylesheet_rule_destroy(c->sheet, rule);
 			return error;
@@ -625,7 +937,7 @@ css_error handleStartAtRule(css_language *c, const parserutils_vector *vector)
 			}
 		}
 
-		error = css__stylesheet_add_rule(c->sheet, rule, NULL);
+		error = css__stylesheet_add_rule(c->sheet, rule, parent);
 		if (error != CSS_OK) {
 			css__stylesheet_rule_destroy(c->sheet, rule);
 			return error;

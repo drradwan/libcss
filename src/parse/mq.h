@@ -16,7 +16,8 @@ typedef struct {
 		CSS_MQ_VALUE_TYPE_NUM,
 		CSS_MQ_VALUE_TYPE_DIM,
 		CSS_MQ_VALUE_TYPE_IDENT,
-		CSS_MQ_VALUE_TYPE_RATIO
+		CSS_MQ_VALUE_TYPE_RATIO,
+		CSS_MQ_VALUE_TYPE_SUM	/* calc() of two units */
 	} type;
 	union {
 		css_fixed num_or_ratio; /* Where ratio is the result of a/b */
@@ -24,6 +25,10 @@ typedef struct {
 			css_fixed len;
 			uint32_t unit;
 		} dim;
+		struct {
+			css_fixed len[2];
+			uint32_t unit[2];
+		} sum;
 		lwc_string *ident;
 	} data;
 } css_mq_value;
@@ -32,7 +37,8 @@ typedef struct {
  * "name : value" is encoded as "name = value"
  * "name" is encoded by setting the operator to "bool"
  * "value op name" is encoded verbatim (with op2 set to "unused")
- * "name op value" inverts the operator to encode (i.e < becomes >=) (and sets op2 to "unused")
+ * "name op value" is encoded as "value op name", with the operator the other
+ *   way round (i.e < becomes >)
  * "value op name op value" is encoded using op2 and value2
  */
 typedef enum {

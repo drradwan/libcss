@@ -141,36 +141,111 @@ static css_error mq_create_feature(
 	return CSS_OK;
 }
 
-static css_error mq_populate_value(css_mq_value *value,
-		const css_token *token)
+/**
+ * Read the rest of a calc() that adds up lengths, of two units at most
+ */
+static css_error mq_parse_calc(const parserutils_vector *vector, int32_t *ctx,
+		css_mq_value *value)
 {
-	if (token->type == CSS_TOKEN_NUMBER) {
-		size_t num_len;
-		value->type = CSS_MQ_VALUE_TYPE_NUM;
-		value->data.num_or_ratio = css__number_from_lwc_string(
-				token->idata, false, &num_len);
-	} else if (token->type == CSS_TOKEN_DIMENSION) {
-		size_t len = lwc_string_length(token->idata);
-		const char *data = lwc_string_data(token->idata);
-		uint32_t unit = UNIT_PX;
+	css_fixed len[2] = { 0, 0 };
+	uint32_t unit[2] = { UNIT_PX, UNIT_PX };
+	const css_token *token;
+	bool minus = false;
+	int n = 0, i;
+
+	while (true) {
+		const char *data;
 		size_t consumed;
-		css_error error;
+		css_fixed part;
+		uint32_t kind = UNIT_PX;
+
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL || token->type != CSS_TOKEN_DIMENSION)
+			return CSS_INVALID;
+		data = lwc_string_data(token->idata);
+		part = css__number_from_lwc_string(token->idata, false,
+				&consumed);
+		if (css__parse_unit_keyword(data + consumed,
+				lwc_string_length(token->idata) - consumed,
+				&kind) != CSS_OK)
+			return CSS_INVALID;
+		for (i = 0; i < n && unit[i] != kind; i++)
+			;
+		if (i == 2)
+			return CSS_INVALID;
+		if (i == n)
+			n++;
+		unit[i] = kind;
+		len[i] = minus ? css_subtract_fixed(len[i], part) :
+				css_add_fixed(len[i], part);
+
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+		if (tokenIsChar(token, ')'))
+			break;
+		minus = tokenIsChar(token, '-');
+		if (minus == false && tokenIsChar(token, '+') == false)
+			return CSS_INVALID;
+	}
+	if (n == 1) {
+		value->type = CSS_MQ_VALUE_TYPE_DIM;
+		value->data.dim.len = len[0];
+		value->data.dim.unit = unit[0];
+	} else {
+		value->type = CSS_MQ_VALUE_TYPE_SUM;
+		memcpy(value->data.sum.len, len, sizeof(len));
+		memcpy(value->data.sum.unit, unit, sizeof(unit));
+	}
+	return CSS_OK;
+}
+
+/** Read an mf-value, and the space after it */
+static css_error mq_parse_value(lwc_string **strings,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_mq_value *value)
+{
+	const css_token *token = parserutils_vector_iterate(vector, ctx);
+	css_error error = CSS_OK;
+	size_t consumed;
+	bool match;
+
+	if (token == NULL)
+		return CSS_INVALID;
+	if (token->type == CSS_TOKEN_NUMBER) {
+		consumeWhitespace(vector, ctx);
+		if (tokenIsChar(parserutils_vector_peek(vector, *ctx), '/')) {
+			value->type = CSS_MQ_VALUE_TYPE_RATIO;
+			error = mq_parse_ratio(vector, ctx, token,
+					&value->data.num_or_ratio);
+		} else {
+			value->type = CSS_MQ_VALUE_TYPE_NUM;
+			value->data.num_or_ratio = css__number_from_lwc_string(
+					token->idata, false, &consumed);
+		}
+	} else if (token->type == CSS_TOKEN_DIMENSION) {
+		uint32_t unit = UNIT_PX;
 
 		value->type = CSS_MQ_VALUE_TYPE_DIM;
 		value->data.dim.len = css__number_from_lwc_string(
 				token->idata, false, &consumed);
-		error = css__parse_unit_keyword(data + consumed, len - consumed,
-				&unit);
-		if (error != CSS_OK) {
-			return error;
-		}
+		error = css__parse_unit_keyword(lwc_string_data(token->idata) +
+				consumed, lwc_string_length(token->idata) -
+				consumed, &unit);
 		value->data.dim.unit = unit;
 	} else if (token->type == CSS_TOKEN_IDENT) {
 		value->type = CSS_MQ_VALUE_TYPE_IDENT;
 		value->data.ident = lwc_string_ref(token->idata);
+	} else if (token->type == CSS_TOKEN_FUNCTION &&
+			lwc_string_caseless_isequal(token->idata,
+			strings[CALC], &match) == lwc_error_ok && match) {
+		error = mq_parse_calc(vector, ctx, value);
+	} else {
+		error = CSS_INVALID;
 	}
-
-	return CSS_OK;
+	if (error == CSS_OK)
+		consumeWhitespace(vector, ctx);
+	return error;
 }
 
 static css_error mq_parse_op(const css_token *token,
@@ -259,186 +334,105 @@ static css_error mq_parse_range__convert_to_level_4(
 	return CSS_OK;
 }
 
+/** The operator that says the same with its sides changed */
+static css_mq_feature_op mq_flip(css_mq_feature_op op)
+{
+	switch (op) {
+	case CSS_MQ_FEATURE_OP_LT:  return CSS_MQ_FEATURE_OP_GT;
+	case CSS_MQ_FEATURE_OP_LTE: return CSS_MQ_FEATURE_OP_GTE;
+	case CSS_MQ_FEATURE_OP_GTE: return CSS_MQ_FEATURE_OP_LTE;
+	case CSS_MQ_FEATURE_OP_GT:  return CSS_MQ_FEATURE_OP_LT;
+	default:                    return op;
+	}
+}
+
+static bool mq_is_less(css_mq_feature_op op)
+{
+	return op == CSS_MQ_FEATURE_OP_LT || op == CSS_MQ_FEATURE_OP_LTE;
+}
+
+/** Read a range, from its first token on */
 static css_error mq_parse_range(lwc_string **strings,
 		const parserutils_vector *vector, int32_t *ctx,
-		const css_token *name_or_value,
 		css_mq_feature **feature)
 {
-	const css_token *token, *value_or_name, *name = NULL, *value2 = NULL;
-	css_mq_feature *result;
-	css_mq_feature_op op, op2;
-	css_fixed ratio, ratio2;
-	bool name_first = false, value_is_ratio = false, value2_is_ratio = false, match;
+	const css_token *token = parserutils_vector_peek(vector, *ctx);
+	css_mq_feature f, *result;
 	css_error error;
+	bool name_first;
 
 	/* <mf-range> = <mf-name> [ '<' | '>' ]? '='? <mf-value>
 	 *            | <mf-value> [ '<' | '>' ]? '='? <mf-name>
 	 *            | <mf-value> '<' '='? <mf-name> '<' '='? <mf-value>
 	 *            | <mf-value> '>' '='? <mf-name> '>' '='? <mf-value>
 	 */
+	memset(&f, 0, sizeof(f));
 
-	if (name_or_value == NULL || (name_or_value->type != CSS_TOKEN_NUMBER &&
-			name_or_value->type != CSS_TOKEN_DIMENSION &&
-			name_or_value->type != CSS_TOKEN_IDENT)) {
-		return CSS_INVALID;
-	}
-
-	consumeWhitespace(vector, ctx);
-
-	/* Name-or-value */
-	if (name_or_value->type == CSS_TOKEN_NUMBER &&
-			tokenIsChar(parserutils_vector_peek(vector, *ctx), '/')) {
-		/* ratio */
-		error = mq_parse_ratio(vector, ctx, name_or_value, &ratio);
-		if (error != CSS_OK) {
-			return error;
-		}
-
-		consumeWhitespace(vector, ctx);
-
-		value_is_ratio = true;
-	} else if (name_or_value->type == CSS_TOKEN_IDENT &&
-			lwc_string_caseless_isequal(name_or_value->idata,
-				strings[INFINITE], &match) == lwc_error_ok && 
-			match == false) {
-		/* The only ident permitted for mf-value is 'infinite', thus must have name */
-		name = name_or_value;
-		name_first = true;
-	}
-
-	/* Op */
-	token = parserutils_vector_iterate(vector, ctx);
-	error = mq_parse_op(token, &op);
-	if (error != CSS_OK) {
-		return error;
-	}
-
-	consumeWhitespace(vector, ctx);
-
-	/* Value-or-name */
-	value_or_name = parserutils_vector_iterate(vector, ctx);
-	if (value_or_name == NULL || (value_or_name->type != CSS_TOKEN_NUMBER &&
-			value_or_name->type != CSS_TOKEN_DIMENSION &&
-			value_or_name->type != CSS_TOKEN_IDENT)) {
-		return CSS_INVALID;
-	}
-
-	if (name == NULL) {
-		if (value_or_name->type != CSS_TOKEN_IDENT) {
-			return CSS_INVALID;
-		} else {
-			name = value_or_name;
-		}
-	}
-
-	consumeWhitespace(vector, ctx);
-
-	if (value_or_name->type == CSS_TOKEN_NUMBER &&
-			tokenIsChar(parserutils_vector_peek(vector, *ctx), '/')) {
-		/* ratio */
-		error = mq_parse_ratio(vector, ctx, token, &ratio);
-		if (error != CSS_OK) {
-			return error;
-		}
-
-		consumeWhitespace(vector, ctx);
-
-		value_is_ratio = true;
-	}
-
-	token = parserutils_vector_peek(vector, *ctx);
-	if (name_first == false && token != NULL && tokenIsChar(token, ')') == false) {
-		/* Op2 */
-		token = parserutils_vector_iterate(vector, ctx);
-		error = mq_parse_op(token, &op2);
-		if (error != CSS_OK) {
-			return error;
-		}
-
-		consumeWhitespace(vector, ctx);
-
-		/* Validate operators: must both be LT(E) or GT(E) */
-		if (op == CSS_MQ_FEATURE_OP_LT || op == CSS_MQ_FEATURE_OP_LTE) {
-			if (op2 != CSS_MQ_FEATURE_OP_LT && op2 != CSS_MQ_FEATURE_OP_LTE) {
-				return CSS_INVALID;
-			}
-		} else if (op == CSS_MQ_FEATURE_OP_GT || op == CSS_MQ_FEATURE_OP_GTE) {
-		       if (op2 != CSS_MQ_FEATURE_OP_GT && op2 != CSS_MQ_FEATURE_OP_GTE) {
-				return CSS_INVALID;
-			}
-		} else {
-			return CSS_INVALID;
-		}
-
-		/* Value2 */
-		value2 = parserutils_vector_iterate(vector, ctx);
-		if (value2 == NULL || (value2->type != CSS_TOKEN_NUMBER &&
-				value2->type != CSS_TOKEN_DIMENSION &&
-				value2->type != CSS_TOKEN_IDENT)) {
-			return CSS_INVALID;
-		}
-
-		consumeWhitespace(vector, ctx);
-
-		if (value_or_name->type == CSS_TOKEN_NUMBER &&
-				tokenIsChar(parserutils_vector_peek(vector, *ctx), '/')) {
-			/* ratio */
-			error = mq_parse_ratio(vector, ctx, token, &ratio2);
-			if (error != CSS_OK) {
-				return error;
-			}
-
-			consumeWhitespace(vector, ctx);
-
-			value2_is_ratio = true;
-		}
-	}
-
-	error = mq_create_feature(name->idata, &result);
-	if (error != CSS_OK) {
-		return error;
-	}
+	/* No feature that has a range takes an ident for its value */
+	name_first = token != NULL && token->type == CSS_TOKEN_IDENT;
 	if (name_first) {
-		/* Invert operator */
-		if (op == CSS_MQ_FEATURE_OP_LT) {
-			op = CSS_MQ_FEATURE_OP_GTE;
-		} else if (op == CSS_MQ_FEATURE_OP_LTE) {
-			op = CSS_MQ_FEATURE_OP_GT;
-		} else if (op == CSS_MQ_FEATURE_OP_GT) {
-			op = CSS_MQ_FEATURE_OP_LTE;
-		} else if (op == CSS_MQ_FEATURE_OP_GTE) {
-			op = CSS_MQ_FEATURE_OP_LT;
-		}
-	}
-	result->op = op;
-	if (value_is_ratio) {
-		result->value.type = CSS_MQ_VALUE_TYPE_RATIO;
-		result->value.data.num_or_ratio = ratio;
+		f.name = token->idata;
+		parserutils_vector_iterate(vector, ctx);
+		consumeWhitespace(vector, ctx);
 	} else {
-		/* num/dim/ident */
-		error = mq_populate_value(&result->value, name_or_value);
-		if (error != CSS_OK) {
-			css__mq_feature_destroy(result);
+		error = mq_parse_value(strings, vector, ctx, &f.value);
+		if (error != CSS_OK)
 			return error;
-		}
 	}
-	if (value2 != NULL) {
-		result->op2 = op2;
-		if (value2_is_ratio) {
-			result->value2.type = CSS_MQ_VALUE_TYPE_RATIO;
-			result->value2.data.num_or_ratio = ratio;
-		} else {
-			/* num/dim/ident */
-			error = mq_populate_value(&result->value2, value2);
-			if (error != CSS_OK) {
-				css__mq_feature_destroy(result);
+
+	error = mq_parse_op(parserutils_vector_iterate(vector, ctx), &f.op);
+	if (error != CSS_OK)
+		return error;
+	consumeWhitespace(vector, ctx);
+
+	if (name_first) {
+		error = mq_parse_value(strings, vector, ctx, &f.value);
+		if (error != CSS_OK)
+			return error;
+		f.op = mq_flip(f.op);
+	} else {
+		token = parserutils_vector_iterate(vector, ctx);
+		if (token == NULL || token->type != CSS_TOKEN_IDENT)
+			return CSS_INVALID;
+		f.name = token->idata;
+		consumeWhitespace(vector, ctx);
+
+		if (tokenIsChar(parserutils_vector_peek(vector, *ctx), ')') ==
+				false) {
+			error = mq_parse_op(parserutils_vector_iterate(vector,
+					ctx), &f.op2);
+			if (error != CSS_OK)
 				return error;
-			}
+			/* Both the same way */
+			if (f.op == CSS_MQ_FEATURE_OP_EQ ||
+					f.op2 == CSS_MQ_FEATURE_OP_EQ ||
+					mq_is_less(f.op) != mq_is_less(f.op2))
+				return CSS_INVALID;
+			consumeWhitespace(vector, ctx);
+			error = mq_parse_value(strings, vector, ctx,
+					&f.value2);
+			if (error != CSS_OK)
+				return error;
 		}
 	}
 
-	*feature = result;
+	if ((f.value.type == CSS_MQ_VALUE_TYPE_IDENT &&
+			f.value.data.ident != NULL) ||
+			(f.value2.type == CSS_MQ_VALUE_TYPE_IDENT &&
+			f.value2.data.ident != NULL)) {
+		if (f.value.type == CSS_MQ_VALUE_TYPE_IDENT)
+			lwc_string_unref(f.value.data.ident);
+		if (f.value2.type == CSS_MQ_VALUE_TYPE_IDENT)
+			lwc_string_unref(f.value2.data.ident);
+		return CSS_INVALID;
+	}
 
+	error = mq_create_feature(f.name, &result);
+	if (error != CSS_OK)
+		return error;
+	f.name = result->name;		/* in lower case, with a reference */
+	*result = f;
+	*feature = result;
 	return CSS_OK;
 }
 
@@ -449,6 +443,7 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 	const css_token *name_or_value, *token;
 	css_mq_feature *result;
 	css_error error;
+	int32_t start;
 
 	/* <media-feature> = ( [ <mf-plain> | <mf-boolean> | <mf-range> ] )
 	 * <mf-plain> = <mf-name> : <mf-value>
@@ -461,6 +456,7 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 
 	consumeWhitespace(vector, ctx);
 
+	start = *ctx;
 	name_or_value = parserutils_vector_iterate(vector, ctx);
 	if (name_or_value == NULL)
 		return CSS_INVALID;
@@ -483,44 +479,18 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 
 			consumeWhitespace(vector, ctx);
 
-			token = parserutils_vector_iterate(vector, ctx);
-			if (token == NULL || (token->type != CSS_TOKEN_NUMBER &&
-					token->type != CSS_TOKEN_DIMENSION &&
-					token->type != CSS_TOKEN_IDENT)) {
-				return CSS_INVALID;
-			}
-
-			consumeWhitespace(vector, ctx);
-
 			error = mq_create_feature(name_or_value->idata, &result);
 			if (error != CSS_OK) {
 				return error;
 			}
 			result->op = CSS_MQ_FEATURE_OP_EQ;
 
-			if (token->type == CSS_TOKEN_NUMBER &&
-					tokenIsChar(parserutils_vector_peek(vector, *ctx), '/')) {
-				/* ratio */
-				css_fixed ratio;
-
-				error = mq_parse_ratio(vector, ctx, token, &ratio);
-				if (error != CSS_OK) {
-					css__mq_feature_destroy(result);
-					return error;
-				}
-
-				result->value.type = CSS_MQ_VALUE_TYPE_RATIO;
-				result->value.data.num_or_ratio = ratio;
-			} else {
-				/* num/dim/ident */
-				error = mq_populate_value(&result->value, token);
-				if (error != CSS_OK) {
-					css__mq_feature_destroy(result);
-					return error;
-				}
+			error = mq_parse_value(strings, vector, ctx,
+					&result->value);
+			if (error != CSS_OK) {
+				css__mq_feature_destroy(result);
+				return error;
 			}
-
-			consumeWhitespace(vector, ctx);
 
 			error = mq_parse_range__convert_to_level_4(result);
 			if (error != CSS_OK) {
@@ -529,8 +499,8 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 			}
 		} else {
 			/* mf-range */
-			error = mq_parse_range(strings, vector, ctx,
-					name_or_value, &result);
+			*ctx = start;
+			error = mq_parse_range(strings, vector, ctx, &result);
 			if (error != CSS_OK) {
 				return error;
 			}
@@ -539,8 +509,8 @@ static css_error mq_parse_media_feature(lwc_string **strings,
 		}
 	} else {
 		/* mf-range */
-		error = mq_parse_range(strings, vector, ctx,
-				name_or_value, &result);
+		*ctx = start;
+		error = mq_parse_range(strings, vector, ctx, &result);
 		if (error != CSS_OK) {
 			return error;
 		}
@@ -726,7 +696,8 @@ static css_error mq_parse_media_in_parens(lwc_string **strings,
 		}
 	} else if (token->type == CSS_TOKEN_IDENT ||
 			token->type == CSS_TOKEN_NUMBER ||
-			token->type == CSS_TOKEN_DIMENSION) {
+			token->type == CSS_TOKEN_DIMENSION ||
+			token->type == CSS_TOKEN_FUNCTION) {
 		css_mq_feature *feature;
 		error = mq_parse_media_feature(strings, vector, ctx, &feature);
 		if (error == CSS_OK) {

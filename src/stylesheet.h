@@ -133,7 +133,9 @@ typedef struct css_rule_selector {
 typedef struct css_rule_media {
 	css_rule base;
 
-	css_mq_query *media;
+	css_mq_query *media;	/**< Of @supports and @layer: any medium */
+	lwc_string *layer;	/**< The full name of the layer it is, or
+				 * NULL; the sheet has the reference */
 
 	css_rule *first_child;
 	css_rule *last_child;
@@ -189,6 +191,10 @@ struct css_stylesheet {
 	bool quirks_used;			/**< Quirks actually used */
 
 	bool uses_revert;			/**< Uses 'revert' property value */
+
+	lwc_string **layers;			/**< Full names of its layers,
+						 * as they first come */
+	uint32_t n_layers;
 
 	bool inline_style;			/**< Is an inline style */
 

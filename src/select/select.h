@@ -31,6 +31,7 @@ typedef struct prop_state {
 	enum flag_value explicit_default : 3; /* Property is set to inherit */
 	unsigned int    pending          : 24; /* Declaration with var() that sets
 	                                        * it (custom.h), or 0 */
+	uint16_t        layer;                /* Rank of its layer (layer.h) */
 } prop_state;
 
 
@@ -103,6 +104,7 @@ typedef struct css_select_state {
 
 	css_origin current_origin;	/* Origin of current sheet */
 	uint32_t current_specificity;	/* Specificity of current rule */
+	uint16_t current_layer;		/* Rank of the layer of current rule */
 
 	css_qname element;		/* Element we're selecting for */
 	lwc_string *id;			/* Node id, if any */

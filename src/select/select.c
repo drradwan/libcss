@@ -28,6 +28,7 @@
 #include "select/font_face.h"
 #include "select/scope.h"
 #include "select/select.h"
+#include "select/layer.h"
 #include "select/share.h"
 #include "select/strings.h"
 #include "select/unit.h"
@@ -61,6 +62,8 @@ struct css_select_ctx {
 	void *pw;	/**< Client's private selection context */
 
 	bool uses_revert;  /**< A sheet used revert property value */
+
+	css_layer_ranks layers;
 
 	css_select_strings str;
 
@@ -313,6 +316,7 @@ css_error css_select_ctx_destroy(css_select_ctx *ctx)
 	}
 
 	css_calculator_unref(ctx->calc);
+	css__layers_forget(&ctx->layers);
 	css__share_destroy(ctx->share);
 	css__forget_composed();
 	css__scope_map_destroy(ctx->scopes);
@@ -404,6 +408,7 @@ css_error css_select_ctx_insert_sheet(css_select_ctx *ctx,
 
 	ctx->uses_revert |= sheet->uses_revert;
 
+	css__layers_forget(&ctx->layers);
 	css__share_destroy(ctx->share);
 	ctx->share = NULL;
 	css__scope_map_destroy(ctx->scopes);
@@ -438,6 +443,7 @@ css_error css_select_ctx_remove_sheet(css_select_ctx *ctx,
 		return CSS_INVALID;
 
 	css__mq_query_destroy(ctx->sheets[index].media);
+	css__layers_forget(&ctx->layers);
 	css__share_destroy(ctx->share);
 	ctx->share = NULL;
 	css__scope_map_destroy(ctx->scopes);
@@ -1176,6 +1182,18 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		}
 	}
 
+	if (ctx->layers.ready == false) {
+		for (i = 0; i < ctx->n_sheets; i++) {
+			error = css__layers_add_sheet(&ctx->layers,
+					ctx->sheets[i].sheet);
+			if (error != CSS_OK)
+				goto cleanup;
+		}
+		error = css__layers_rank(&ctx->layers);
+		if (error != CSS_OK)
+			goto cleanup;
+	}
+
 	/* Not sharing; need to select. */
 	memset(state.props, 0, sizeof(state.props));
 	if (ctx->uses_revert ||
@@ -1269,6 +1287,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 			 * same importance (CSS Cascade 4 6.4.4). */
 			state.current_origin = CSS_ORIGIN_AUTHOR;
 			state.current_specificity = UINT32_MAX;
+			state.current_layer = CSS_LAYER_NONE;
 
 			error = cascade_style(sel->style, &state);
 			if (error != CSS_OK)
@@ -1638,6 +1657,7 @@ css_error css_select_ctx_forget_shared(css_select_ctx *ctx)
 {
 	if (ctx == NULL)
 		return CSS_BADPARM;
+	css__layers_forget(&ctx->layers);
 	if (ctx->share != NULL)
 		css__share_forget(ctx->share);
 	css__forget_composed();
@@ -1828,6 +1848,7 @@ css_error set_hint(css_select_state *state, css_hint *hint)
 	/* Keep selection state in sync with reality */
 	existing->set = 1;
 	existing->specificity = 0;
+	existing->layer = 0;
 	existing->origin = CSS_ORIGIN_AUTHOR;
 	existing->important = 0;
 	existing->explicit_default = (hint->status == 0) ?
@@ -2434,6 +2455,7 @@ css_error match_selector_chain(css_select_ctx *ctx,
 
 	/* If we got here, then the entire selector chain matched, so cascade */
 	state->current_specificity = selector->specificity;
+	state->current_layer = css__layer_of(&ctx->layers, selector->rule);
 
 	/* Ensure that the appropriate computed style exists */
 	if (state->results->styles[pseudo] == NULL) {
@@ -3047,6 +3069,19 @@ bool css__outranks_existing(uint16_t op, bool important, css_select_state *state
 	return css__outranks(existing, important, state, explicit_default);
 }
 
+/** Compare two declarations of the same origin and importance */
+static bool outranks_in_origin(const prop_state *existing, bool important,
+		const css_select_state *state)
+{
+	/* A style attribute is above all layers, important or not (Cascade 5,
+	 * 6.1); the last layer wins, but of what is important the first */
+	if (existing->layer != state->current_layer &&
+			existing->specificity != UINT32_MAX &&
+			state->current_specificity != UINT32_MAX)
+		return (state->current_layer > existing->layer) != important;
+	return state->current_specificity >= existing->specificity;
+}
+
 bool css__outranks(prop_state *existing, bool important,
 		css_select_state *state, enum flag_value explicit_default)
 {
@@ -3118,9 +3153,10 @@ bool css__outranks(prop_state *existing, bool important,
 			} else if (existing->important && important == false) {
 				/* Old is more important than new */
 			} else {
-				/* Same importance, consider specificity */
-				if (state->current_specificity >=
-						existing->specificity) {
+				/* Same importance, consider layers and
+				 * specificity */
+				if (outranks_in_origin(existing, important,
+						state)) {
 					outranks = true;
 				}
 			}
@@ -3140,6 +3176,7 @@ bool css__outranks(prop_state *existing, bool important,
 		 * Update our state to reflect this. */
 		existing->set = 1;
 		existing->specificity = state->current_specificity;
+		existing->layer = state->current_layer;
 		existing->origin = state->current_origin;
 		existing->important = important;
 		existing->explicit_default = explicit_default;

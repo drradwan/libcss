@@ -9,9 +9,13 @@
 #ifndef css_select_mq_h_
 #define css_select_mq_h_
 
+#include <string.h>
+#include <strings.h>
+
 #include "select/helpers.h"
 #include "select/strings.h"
 #include "select/unit.h"
+#include "utils/utils.h"
 
 /**
  * Read a media feature's value as a length in pixels
@@ -24,6 +28,16 @@ static inline bool mq_value_as_px(const css_mq_value *value,
 	if (value->type == CSS_MQ_VALUE_TYPE_NUM &&
 			value->data.num_or_ratio == 0) {
 		*px = 0;
+		return true;
+	}
+	if (value->type == CSS_MQ_VALUE_TYPE_SUM) {
+		int i;
+
+		*px = 0;
+		for (i = 0; i < 2; i++)
+			*px = css_add_fixed(*px, css_unit_len2px_mq(unit_ctx,
+					value->data.sum.len[i], css__to_css_unit(
+					value->data.sum.unit[i])));
 		return true;
 	}
 	if (value->type != CSS_MQ_VALUE_TYPE_DIM) {
@@ -141,12 +155,81 @@ static inline bool mq_match_feature_eq_ident_op1(
 	}
 }
 
+static inline bool mq_match_feature_ratio(const css_mq_feature *feat,
+		const css_media *media)
+{
+	css_fixed now = media->height != 0 ? css_divide_fixed(media->width,
+			media->height) : 0;
+
+	if (feat->op == CSS_MQ_FEATURE_OP_BOOL) {
+		return true;
+	}
+	if ((feat->value.type != CSS_MQ_VALUE_TYPE_RATIO &&
+			feat->value.type != CSS_MQ_VALUE_TYPE_NUM) ||
+			!mq_compare(feat->value.data.num_or_ratio, feat->op,
+					now)) {
+		return false;
+	}
+	return feat->op2 == CSS_MQ_FEATURE_OP_UNUSED ||
+			((feat->value2.type == CSS_MQ_VALUE_TYPE_RATIO ||
+			feat->value2.type == CSS_MQ_VALUE_TYPE_NUM) &&
+			mq_compare(now, feat->op2,
+					feat->value2.data.num_or_ratio));
+}
+
 /** Media Queries 4, 3.1: what is not known is not so, and not not so */
 typedef enum {
 	MQ_FALSE,
 	MQ_TRUE,
 	MQ_UNKNOWN
 } mq_result;
+
+/**
+ * Match a feature that is the same for every page here
+ *
+ * Nothing is animated and :hover matches nothing, so pages are told to show
+ * what they have without either.
+ */
+static inline mq_result mq_match_feature_fixed(const css_mq_feature *feat)
+{
+	static const struct {
+		const char *name, *value;
+		bool is_none;	/* not so when asked without a value */
+	} features[] = {
+		{ "any-hover", "none", true },
+		{ "any-pointer", "fine", false },
+		{ "display-mode", "browser", false },
+		{ "dynamic-range", "standard", false },
+		{ "forced-colors", "none", true },
+		{ "hover", "none", true },
+		{ "inverted-colors", "none", true },
+		{ "pointer", "fine", false },
+		{ "prefers-contrast", "no-preference", true },
+		{ "prefers-reduced-data", "no-preference", true },
+		{ "prefers-reduced-motion", "reduce", false },
+		{ "prefers-reduced-transparency", "no-preference", true },
+		{ "scripting", "enabled", false }
+	};
+	const char *name = lwc_string_data(feat->name);
+	size_t len = lwc_string_length(feat->name), i;
+
+	for (i = 0; i < sizeof(features) / sizeof(features[0]); i++) {
+		const char *value = features[i].value;
+
+		if (strlen(features[i].name) != len || memcmp(name,
+				features[i].name, len) != 0)
+			continue;
+		if (feat->op == CSS_MQ_FEATURE_OP_BOOL)
+			return features[i].is_none ? MQ_FALSE : MQ_TRUE;
+		return feat->op == CSS_MQ_FEATURE_OP_EQ && feat->value.type ==
+				CSS_MQ_VALUE_TYPE_IDENT &&
+				lwc_string_length(feat->value.data.ident) ==
+				strlen(value) && strncasecmp(lwc_string_data(
+				feat->value.data.ident), value,
+				strlen(value)) == 0 ? MQ_TRUE : MQ_FALSE;
+	}
+	return MQ_UNKNOWN;
+}
 
 /**
  * Match media query features.
@@ -212,9 +295,12 @@ static inline mq_result mq_match_feature(
 		return mq_match_feature_orientation(feat, media);
 	}
 
-	/* TODO: Look at other feature names. */
-
-	return MQ_UNKNOWN;
+	if (lwc_string_length(feat->name) == SLEN("aspect-ratio") &&
+			memcmp(lwc_string_data(feat->name), "aspect-ratio",
+					SLEN("aspect-ratio")) == 0) {
+		return mq_match_feature_ratio(feat, media);
+	}
+	return mq_match_feature_fixed(feat);
 }
 
 /**

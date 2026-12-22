@@ -1327,15 +1327,29 @@ css_error parseBlock(css_parser *parser)
 	return done(parser);
 }
 
+/** Whether the token just read is the first of a statement in a block */
+static bool starts_statement(css_parser *parser)
+{
+	const css_token *token;
+	int32_t ctx = 0;
+
+	while ((token = parserutils_vector_iterate(parser->tokens, &ctx)) !=
+			NULL && token->type == CSS_TOKEN_S)
+		;
+	return token != NULL && token->type == CSS_TOKEN_ATKEYWORD &&
+			parserutils_vector_peek(parser->tokens, ctx) == NULL;
+}
+
 css_error parseBlockContent(css_parser *parser)
 {
-	enum { Initial = 0, WS = 1 };
+	enum { Initial = 0, WS = 1, AfterAtRule = 2 };
 	parser_state *state = parserutils_stack_get_current(parser->states);
 	const css_token *token;
 	css_error error;
 
 	/* block-content -> any block-content
 	 *               -> block block-content
+	 *               -> at-rule block-content (at its start)
 	 *               -> ATKEYWORD ws block-content
 	 *               -> ';' ws block-content
 	 *               ->
@@ -1348,7 +1362,20 @@ css_error parseBlockContent(css_parser *parser)
 			if (error != CSS_OK)
 				return error;
 
-			if (token->type == CSS_TOKEN_ATKEYWORD) {
+			if (token->type == CSS_TOKEN_ATKEYWORD &&
+					starts_statement(parser)) {
+				/* CSS Conditional 3, 2: @media and its like
+				 * hold statements, as a sheet does */
+				parser_state to = { sAtRule, Initial };
+				parser_state subsequent =
+						{ sBlockContent, AfterAtRule };
+
+				error = pushBack(parser, token);
+				if (error != CSS_OK)
+					return error;
+
+				return transition(parser, to, subsequent);
+			} else if (token->type == CSS_TOKEN_ATKEYWORD) {
 				state->substate = WS;
 			} else if (token->type == CSS_TOKEN_CHAR) {
 				if (lwc_string_length(token->idata) == 1 &&
@@ -1462,6 +1489,12 @@ css_error parseBlockContent(css_parser *parser)
 			}
 
 			break;
+		case AfterAtRule:
+			/* One that is not known was skipped: that is all */
+			parser->parseError = false;
+			discard_tokens(parser);
+			state->substate = WS;
+			/* Fall through */
 		case WS:
 			error = eatWS(parser);
 			if (error != CSS_OK)

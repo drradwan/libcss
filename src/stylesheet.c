@@ -341,6 +341,9 @@ css_error css_stylesheet_destroy(css_stylesheet *sheet)
 
 	if (sheet->string_vector != NULL)
 		free(sheet->string_vector);
+	for (index = 0; index < sheet->n_layers; index++)
+		lwc_string_unref(sheet->layers[index]);
+	free(sheet->layers);
 	free(sheet->string_slots);
 
 	css__propstrings_unref();
