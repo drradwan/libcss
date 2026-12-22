@@ -1,4 +1,41 @@
 #data
+* { background: url("chess.png") center / cover no-repeat }
+* { background: 10% 20% / 20px auto red }
+* { background: 0 0/50% 30px }
+* { background: red / cover }
+* { background: center / }
+* { background-size: auto auto; background-size: auto 3px }
+#errors
+#expected
+| *
+|  background-attachment: scroll
+|  background-color: transparent
+|  background-image: url('chess.png')
+|  background-position: center center
+|  background-repeat: no-repeat
+|  background-size: cover
+| *
+|  background-attachment: scroll
+|  background-color: #ffff0000
+|  background-image: none
+|  background-position: 10% 20%
+|  background-repeat: repeat
+|  background-size: 20px auto
+| *
+|  background-attachment: scroll
+|  background-color: transparent
+|  background-image: none
+|  background-position: 0px 0px
+|  background-repeat: repeat
+|  background-size: 50% 30px
+| *
+| *
+| *
+|  background-size: auto
+|  background-size: auto 3px
+#reset
+
+#data
 * { background: red; }
 #errors
 #expected
@@ -8,6 +45,7 @@
 |  background-image: none
 |  background-position: left top
 |  background-repeat: repeat
+|  background-size: auto
 #reset
 
 #data
@@ -20,6 +58,7 @@
 |  background-image: none
 |  background-position: left top
 |  background-repeat: repeat
+|  background-size: auto
 #reset
 
 #data
@@ -32,6 +71,7 @@
 |  background-image: none
 |  background-position: left top
 |  background-repeat: repeat
+|  background-size: auto
 #reset
 
 #data
@@ -44,6 +84,7 @@
 |  background-image: url('chess.png')
 |  background-position: 40% center
 |  background-repeat: repeat
+|  background-size: auto
 #reset
 
 #data
@@ -56,6 +97,7 @@
 |  background-image: inherit
 |  background-position: inherit
 |  background-repeat: inherit
+|  background-size: inherit
 #reset
 
 #data
@@ -68,6 +110,7 @@
 |  background-image: url('bg.gif')
 |  background-position: left top
 |  background-repeat: no-repeat
+|  background-size: auto
 #reset
 
 #data
@@ -129,6 +172,7 @@
 |  background-image: none !important
 |  background-position: left top !important
 |  background-repeat: repeat !important
+|  background-size: auto !important
 #reset
 
 #data
@@ -141,6 +185,7 @@
 |  background-image: url('chess.png') !important
 |  background-position: 50% center !important
 |  background-repeat: repeat !important
+|  background-size: auto !important
 #reset
 
 #data
@@ -153,6 +198,7 @@
 |  background-image: inherit !important
 |  background-position: inherit !important
 |  background-repeat: inherit !important
+|  background-size: inherit !important
 #reset
 
 #data
@@ -165,6 +211,7 @@
 |  background-image: url('bg.gif') !important
 |  background-position: left top !important
 |  background-repeat: no-repeat !important
+|  background-size: auto !important
 #reset
 
 #data

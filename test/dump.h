@@ -1139,6 +1139,38 @@ void dump_bytecode(css_style *style, char **ptr, uint32_t depth)
 					break;
 				}
 				break;
+			case CSS_PROP_BACKGROUND_SIZE:
+				switch (value) {
+				case BACKGROUND_SIZE_AUTO:
+					*ptr += sprintf(*ptr, "auto");
+					break;
+				case BACKGROUND_SIZE_COVER:
+					*ptr += sprintf(*ptr, "cover");
+					break;
+				case BACKGROUND_SIZE_CONTAIN:
+					*ptr += sprintf(*ptr, "contain");
+					break;
+				case BACKGROUND_SIZE_SET:
+				{
+					int side;
+
+					for (side = 0; side < 2; side++) {
+						uint32_t unit;
+						css_fixed val = *((css_fixed *) bytecode);
+						ADVANCE(sizeof(val));
+						unit = *((uint32_t *) bytecode);
+						ADVANCE(sizeof(unit));
+						if (side == 1)
+							*ptr += sprintf(*ptr, " ");
+						if (val < 0)
+							*ptr += sprintf(*ptr, "auto");
+						else
+							dump_unit(val, unit, ptr);
+					}
+				}
+					break;
+				}
+				break;
 			case CSS_PROP_BORDER_COLLAPSE:
 				switch (value) {
 				case BORDER_COLLAPSE_SEPARATE:

@@ -12,6 +12,9 @@
 #include "parse/properties/properties.h"
 #include "parse/properties/utils.h"
 
+/* How auto is kept for one side: no length is below 0 */
+#define AUTO_LENGTH INTTOFIX(-1)
+
 /**
  * Parse background-size
  *
@@ -104,11 +107,8 @@ css_error css__parse_background_size(css_language *c,
 					&match) == lwc_error_ok &&
 					match)) {
 				parserutils_vector_iterate(vector, ctx);
-				length[i] = 0;
+				length[i] = AUTO_LENGTH;
 				unit[i] = UNIT_PX;
-				/* Mark as auto: use a special sentinel.
-				 * We store auto as length=0 unit=0 */
-				unit[i] = 0;
 			} else if (token->type == CSS_TOKEN_DIMENSION ||
 					token->type == CSS_TOKEN_NUMBER ||
 					token->type == CSS_TOKEN_PERCENTAGE) {
@@ -145,9 +145,11 @@ css_error css__parse_background_size(css_language *c,
 
 		/* If only one value given, second defaults to auto */
 		if (i == 1) {
-			length[1] = 0;
-			unit[1] = 0;
+			length[1] = AUTO_LENGTH;
+			unit[1] = UNIT_PX;
 		}
+		if (length[0] < 0 && length[1] < 0)
+			value = BACKGROUND_SIZE_AUTO;
 	}
 
 	error = css__stylesheet_style_appendOPV(result,

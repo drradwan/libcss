@@ -452,10 +452,19 @@ static void write_background_size(textbuf *b, const css_computed_style *style,
 	css_unit hunit = CSS_UNIT_PX, vunit = CSS_UNIT_PX;
 	uint8_t type = get_background_size(style, &h, &hunit, &v, &vunit);
 
-	if (type == CSS_BACKGROUND_SIZE_SET)
-		write_pair(b, style, unit_ctx, h, hunit, v, vunit);
-	else if (type != CSS_BACKGROUND_SIZE_INHERIT)
+	if (type == CSS_BACKGROUND_SIZE_SET) {
+		/* below 0 is auto, which the second one is if it is not there */
+		if (h < 0)
+			css__text_str(b, "auto");
+		else
+			write_fixed_length(b, style, h, hunit, unit_ctx);
+		if (v >= 0) {
+			css__text_str(b, " ");
+			write_fixed_length(b, style, v, vunit, unit_ctx);
+		}
+	} else if (type != CSS_BACKGROUND_SIZE_INHERIT) {
 		write_keyword(b, "||cover|contain|auto", type);
+	}
 }
 
 static void write_border_spacing(textbuf *b, const css_computed_style *style,
