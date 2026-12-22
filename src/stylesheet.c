@@ -982,6 +982,19 @@ css_error css__stylesheet_selector_create(css_stylesheet *sheet,
 	return CSS_OK;
 }
 
+/* documented in stylesheet.h */
+void css__selector_list_unref(css_stylesheet *sheet, css_selector_list *list)
+{
+	uint32_t i;
+
+	if (--list->refcnt != 0)
+		return;
+	for (i = 0; i < list->n; i++)
+		css__stylesheet_selector_destroy(sheet, list->selectors[i]);
+	free(list->selectors);
+	free(list);
+}
+
 /**
  * Destroy a selector object
  *
@@ -1001,8 +1014,8 @@ css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 	/* Must not be attached to a rule */
 	assert(selector->rule == NULL);
 
-	/* Destroy combinator chain */
-	for (c = selector->combinator; c != NULL; c = d) {
+	/* Destroy it with its combinator chain */
+	for (c = selector; c != NULL; c = d) {
 		d = c->combinator;
 
 		for (detail = &c->data; detail;) {
@@ -1013,6 +1026,10 @@ css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 					CSS_SELECTOR_DETAIL_VALUE_STRING &&
 					detail->value.string != NULL) {
 				lwc_string_unref(detail->value.string);
+			} else if (detail->value_type ==
+					CSS_SELECTOR_DETAIL_VALUE_LIST) {
+				css__selector_list_unref(sheet,
+						detail->value.list);
 			}
 
 			if (detail->next)
@@ -1023,25 +1040,6 @@ css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 
 		free(c);
 	}
-
-	for (detail = &selector->data; detail;) {
-		lwc_string_unref(detail->qname.ns);
-		lwc_string_unref(detail->qname.name);
-
-		if (detail->value_type == CSS_SELECTOR_DETAIL_VALUE_STRING &&
-				detail->value.string != NULL) {
-			lwc_string_unref(detail->value.string);
-		}
-
-		if (detail->next)
-			detail++;
-		else
-			detail = NULL;
-	}
-
-
-	/* Destroy this selector */
-	free(selector);
 
 	return CSS_OK;
 }
@@ -1128,6 +1126,8 @@ css_error css__stylesheet_selector_append_specific(css_stylesheet *sheet,
 	if (detail->value_type == CSS_SELECTOR_DETAIL_VALUE_STRING &&
 			detail->value.string != NULL)
 		d->value.string = lwc_string_ref(detail->value.string);
+	else if (detail->value_type == CSS_SELECTOR_DETAIL_VALUE_LIST)
+		detail->value.list->refcnt++;
 
 	(*parent) = temp;
 
@@ -1146,6 +1146,9 @@ css_error css__stylesheet_selector_append_specific(css_stylesheet *sheet,
 		break;
 	case CSS_SELECTOR_ID:
 		(*parent)->specificity += CSS_SPECIFICITY_B;
+		break;
+	case CSS_SELECTOR_LIST:
+		(*parent)->specificity += detail->value.list->specificity;
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 	case CSS_SELECTOR_ELEMENT:

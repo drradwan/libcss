@@ -2808,6 +2808,30 @@ css_error css__test_again(css_select_ctx *ctx, css_select_state *state,
 	return error;
 }
 
+/** Whether a node matches a selector of a list, with all that is around it */
+static css_error match_in_list(css_select_ctx *ctx, void *node,
+		const css_selector *selector, css_select_state *state,
+		bool *match)
+{
+	enum chain_result result;
+	css_error error;
+
+	*match = true;
+	if (selector->data.qname.name != ctx->str.universal) {
+		error = state->handler->node_has_name(state->pw, node,
+				&selector->data.qname, match);
+		if (error != CSS_OK || *match == false)
+			return error;
+	}
+	error = match_details(ctx, node, &selector->data, state, match, NULL);
+	if (error != CSS_OK || *match == false)
+		return error;
+	error = match_combinators(ctx, selector, false, false, state, node,
+			&result);
+	*match = result == CHAIN_MATCHES;
+	return error;
+}
+
 css_error match_detail(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element)
@@ -2815,6 +2839,7 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 	bool is_root = false;
 	css_error error = CSS_OK;
 	bool noted = false;	/* a test that note_test() has to know of */
+	uint32_t i;
 
 	switch (detail->type) {
 	case CSS_SELECTOR_ELEMENT:
@@ -2982,6 +3007,12 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 			error = state->handler->node_is_focus(state->pw,
 					node, match);
 			noted = false;
+		} else if (detail->qname.name == ctx->str.defined) {
+			/* where no element can be defined, all are */
+			*match = true;
+			if (state->handler->node_is_defined != NULL)
+				error = state->handler->node_is_defined(
+						state->pw, node, match);
 		} else if (detail->qname.name == ctx->str.target) {
 			error = state->handler->node_is_target(state->pw,
 					node, match);
@@ -3001,6 +3032,14 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 			*match = false;
 			noted = false;
 		}
+		break;
+	case CSS_SELECTOR_LIST:
+		*match = false;
+		for (i = 0; i < detail->value.list->n && *match == false &&
+				error == CSS_OK; i++)
+			error = match_in_list(ctx, node,
+					detail->value.list->selectors[i],
+					state, match);
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 		*match = true;

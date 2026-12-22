@@ -104,6 +104,8 @@ static css_error parseSelectorList(css_language *c,
 /* Declaration parsing */
 static css_error parseSupports(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx, bool *supported);
+static css_error takeEnclosed(const parserutils_vector *vector, int32_t *ctx,
+		parserutils_vector **inside, bool *more);
 static css_error parseProperty(css_language *c,
 		const css_token *property, const parserutils_vector *vector,
 		int32_t *ctx, css_rule *rule);
@@ -154,6 +156,7 @@ css_error css__language_create(css_stylesheet *sheet, css_parser *parser,
 	c->default_namespace = NULL;
 	c->namespaces = NULL;
 	c->num_namespaces = 0;
+	c->selector_depth = 0;
 	c->strings = sheet->propstrings;
 
 	*language = c;
@@ -473,9 +476,13 @@ static css_error parseLayers(css_language *c, const parserutils_vector *vector,
 	}
 }
 
-/** Take the tokens up to the parenthesis that ends what began before ctx */
+/**
+ * Take the tokens up to the parenthesis that ends what began before ctx
+ *
+ * \param more  If not NULL, a comma ends them too: updated with whether it did
+ */
 static css_error takeEnclosed(const parserutils_vector *vector, int32_t *ctx,
-		parserutils_vector **inside)
+		parserutils_vector **inside, bool *more)
 {
 	const css_token *token;
 	int depth = 1;
@@ -487,8 +494,15 @@ static css_error takeEnclosed(const parserutils_vector *vector, int32_t *ctx,
 		if (token->type == CSS_TOKEN_FUNCTION ||
 				tokenIsChar(token, '('))
 			depth++;
-		else if (tokenIsChar(token, ')') && --depth == 0)
+		else if (tokenIsChar(token, ')') && --depth == 0) {
+			if (more != NULL)
+				*more = false;
 			return CSS_OK;
+		} else if (more != NULL && depth == 1 &&
+				tokenIsChar(token, ',')) {
+			*more = true;
+			return CSS_OK;
+		}
 		if (parserutils_vector_append(*inside, (void *) token) !=
 				PARSERUTILS_OK)
 			break;
@@ -566,7 +580,7 @@ static css_error parseSupportsPart(css_language *c,
 	if (function && (lwc_string_caseless_isequal(token->idata,
 			c->strings[SELECTOR], &match) != lwc_error_ok))
 		return CSS_NOMEM;
-	error = takeEnclosed(vector, ctx, &inside);
+	error = takeEnclosed(vector, ctx, &inside, NULL);
 	if (error != CSS_OK)
 		return error;
 	consumeWhitespace(inside, &at);
@@ -1585,6 +1599,134 @@ css_error parseNth(css_language *c,
 	return CSS_OK;
 }
 
+/** Read the rest of a :not() that holds one simple selector */
+static css_error parseSimpleNot(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_selector_detail *specific)
+{
+	const css_token *token = parserutils_vector_peek(vector, *ctx);
+	css_selector_detail det;
+	css_error error;
+
+	if (token == NULL)
+		return CSS_INVALID;
+	if (token->type == CSS_TOKEN_IDENT || tokenIsChar(token, '*') ||
+			tokenIsChar(token, '|')) {
+		memset(&det, 0, sizeof(det));
+		det.type = CSS_SELECTOR_ELEMENT;
+		det.value_type = CSS_SELECTOR_DETAIL_VALUE_STRING;
+		error = parseTypeSelector(c, vector, ctx, &det.qname);
+		if (error != CSS_OK)
+			return error;
+
+		/* Ensure lwc insensitive string is available
+		 * for element names */
+		if (det.qname.name->insensitive == NULL &&
+				lwc__intern_caseless_string(
+				det.qname.name) != lwc_error_ok)
+			return CSS_NOMEM;
+	} else {
+		error = parseSpecific(c, vector, ctx, true, &det);
+		if (error != CSS_OK)
+			return error;
+	}
+	consumeWhitespace(vector, ctx);
+	if (tokenIsChar(parserutils_vector_iterate(vector, ctx), ')') == false)
+		return CSS_INVALID;
+	det.negate = 1;
+	*specific = det;
+	return CSS_OK;
+}
+
+/** Add a selector to a list; CSS_INVALID if it cannot be in one */
+static css_error addToList(css_language *c, css_selector_list *list,
+		css_selector *selector)
+{
+	const css_selector_detail *d = &selector->data;
+	css_selector **grown;
+
+	while (true) {
+		if (d->type == CSS_SELECTOR_PSEUDO_ELEMENT)
+			return CSS_INVALID;
+		if (d->next == 0)
+			break;
+		d++;
+	}
+	grown = realloc(list->selectors, (list->n + 1) * sizeof(*grown));
+	if (grown == NULL)
+		return CSS_NOMEM;
+	list->selectors = grown;
+	grown[list->n++] = selector;
+	if (selector->specificity > list->specificity)
+		list->specificity = selector->specificity;
+	return CSS_OK;
+}
+
+/**
+ * Read the rest of :is(), :where() or :not()
+ *
+ * :is() and :where() forget what is invalid in their lists; an invalid one in
+ * :not() makes all of it invalid (Selectors 4, 4.2 and 4.3).
+ *
+ * \param specific  Updated with the detail, which has a reference to the list
+ */
+static css_error parseSelectorArguments(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_qname *qname, int function, css_selector_detail *specific)
+{
+	css_selector_detail_value value;
+	css_selector_list *list;
+	css_error error = CSS_OK;
+	bool more = true;
+
+	/* Safety limit: pages nest two or three; both reading and matching
+	 * go down with it */
+	if (c->selector_depth >= 32)
+		return CSS_INVALID;
+	list = calloc(1, sizeof(*list));
+	if (list == NULL)
+		return CSS_NOMEM;
+	list->refcnt = 1;
+	c->selector_depth++;
+	while (more && error == CSS_OK) {
+		parserutils_vector *part;
+		css_selector *selector = NULL;
+		int32_t at = 0;
+
+		error = takeEnclosed(vector, ctx, &part, &more);
+		if (error != CSS_OK)
+			break;
+		consumeWhitespace(part, &at);
+		error = parserutils_vector_peek(part, at) != NULL ?
+				parseSelector(c, part, &at, &selector) :
+				CSS_INVALID;
+		if (error == CSS_OK) {
+			error = parserutils_vector_peek(part, at) == NULL ?
+					addToList(c, list, selector) :
+					CSS_INVALID;
+			if (error != CSS_OK)
+				css__stylesheet_selector_destroy(c->sheet,
+						selector);
+		}
+		parserutils_vector_destroy(part);
+		if (error == CSS_INVALID && function != NOT)
+			error = CSS_OK;
+	}
+	c->selector_depth--;
+	if (error == CSS_OK) {
+		if (function == WHERE)
+			list->specificity = 0;
+		value.list = list;
+		error = css__stylesheet_selector_detail_init(c->sheet,
+				CSS_SELECTOR_LIST, qname, value,
+				CSS_SELECTOR_DETAIL_VALUE_LIST,
+				function == NOT, specific);
+	}
+	if (error != CSS_OK)
+		css__selector_list_unref(c->sheet, list);
+	return error;
+}
+
 css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 		int32_t *ctx, bool in_not, css_selector_detail *specific)
 {
@@ -1619,6 +1761,12 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 		{ DISABLED, CSS_SELECTOR_PSEUDO_CLASS },
 		{ CHECKED, CSS_SELECTOR_PSEUDO_CLASS },
 		{ NOT, CSS_SELECTOR_PSEUDO_CLASS },
+		{ IS, CSS_SELECTOR_PSEUDO_CLASS },
+		{ WHERE, CSS_SELECTOR_PSEUDO_CLASS },
+		{ MATCHES, CSS_SELECTOR_PSEUDO_CLASS },
+		{ FOCUS_VISIBLE, CSS_SELECTOR_PSEUDO_CLASS },
+		{ ANY_LINK, CSS_SELECTOR_PSEUDO_CLASS },
+		{ DEFINED, CSS_SELECTOR_PSEUDO_CLASS },
 		{ SCOPE, CSS_SELECTOR_PSEUDO_CLASS },
 
 		{ FIRST_LINE, CSS_SELECTOR_PSEUDO_ELEMENT },
@@ -1631,7 +1779,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 			CSS_SELECTOR_DETAIL_VALUE_STRING;
 	css_qname qname;
 	const css_token *token;
-	bool match = false, require_element = false, negate = false;
+	bool match = false, require_element = false;
 	uint32_t lut_idx;
 	css_selector_type type = CSS_SELECTOR_PSEUDO_CLASS;/* GCC's braindead */
 	css_error error;
@@ -1680,10 +1828,21 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 	if (require_element && type != CSS_SELECTOR_PSEUDO_ELEMENT)
 		return CSS_INVALID;
 
-	/* :not() and pseudo elements are not permitted in :not() */
+	/* What the simple form of :not() cannot hold: its caller tries the
+	 * list then */
 	if (in_not && (type == CSS_SELECTOR_PSEUDO_ELEMENT ||
-			pseudo_lut[lut_idx].index == NOT))
+			pseudo_lut[lut_idx].index == NOT ||
+			pseudo_lut[lut_idx].index == IS ||
+			pseudo_lut[lut_idx].index == WHERE ||
+			pseudo_lut[lut_idx].index == MATCHES))
 		return CSS_INVALID;
+
+	/* The keys of a remote or a keyboard are what moves the focus here,
+	 * and no link is ever told to be visited */
+	if (pseudo_lut[lut_idx].index == FOCUS_VISIBLE)
+		qname.name = c->strings[FOCUS];
+	else if (pseudo_lut[lut_idx].index == ANY_LINK)
+		qname.name = c->strings[LINK];
 
 	if (token->type == CSS_TOKEN_FUNCTION) {
 		int fun_type = pseudo_lut[lut_idx].index;
@@ -1710,50 +1869,20 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 				return error;
 
 			value_type = CSS_SELECTOR_DETAIL_VALUE_NTH;
+		} else if (fun_type == IS || fun_type == WHERE ||
+				fun_type == MATCHES) {
+			return parseSelectorArguments(c, vector, ctx,
+					&qname, fun_type, specific);
 		} else if (fun_type == NOT) {
-			/* type_selector | specific */
-			token = parserutils_vector_peek(vector, *ctx);
-			if (token == NULL)
-				return CSS_INVALID;
+			const int32_t start = *ctx;
 
-			if (token->type == CSS_TOKEN_IDENT ||
-					tokenIsChar(token, '*') ||
-					tokenIsChar(token, '|')) {
-				/* Have type selector */
-				error = parseTypeSelector(c, vector, ctx,
-						&qname);
-				if (error != CSS_OK)
-					return error;
-
-				type = CSS_SELECTOR_ELEMENT;
-
-				/* Ensure lwc insensitive string is available
-				 * for element names */
-				if (qname.name->insensitive == NULL &&
-						lwc__intern_caseless_string(
-						qname.name) != lwc_error_ok)
-					return CSS_NOMEM;
-
-				detail_value.string = NULL;
-				value_type = CSS_SELECTOR_DETAIL_VALUE_STRING;
-			} else {
-				/* specific */
-				css_selector_detail det;
-
-				error = parseSpecific(c, vector, ctx, true,
-						&det);
-				if (error != CSS_OK)
-					return error;
-
-				qname = det.qname;
-				type = det.type;
-				detail_value = det.value;
-				value_type = det.value_type;
+			error = parseSimpleNot(c, vector, ctx, specific);
+			if (error == CSS_INVALID) {
+				*ctx = start;
+				error = parseSelectorArguments(c, vector, ctx,
+						&qname, fun_type, specific);
 			}
-
-			negate = true;
-
-			consumeWhitespace(vector, ctx);
+			return error;
 		}
 
 		token = parserutils_vector_iterate(vector, ctx);
@@ -1763,7 +1892,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 
 	return css__stylesheet_selector_detail_init(c->sheet,
 			type, &qname, detail_value, value_type,
-			negate, specific);
+			false, specific);
 }
 
 css_error parseSpecific(css_language *c,
@@ -1832,8 +1961,12 @@ css_error parseAppendSpecific(css_language *c,
 	if (error != CSS_OK)
 		return error;
 
-	return css__stylesheet_selector_append_specific(c->sheet, parent,
+	error = css__stylesheet_selector_append_specific(c->sheet, parent,
 			&specific);
+	/* it has its own reference to a list; strings are the tokens' */
+	if (specific.value_type == CSS_SELECTOR_DETAIL_VALUE_LIST)
+		css__selector_list_unref(c->sheet, specific.value.list);
+	return error;
 }
 
 css_error parseSelectorSpecifics(css_language *c,

@@ -57,6 +57,12 @@ css_error css_select_strings_intern(css_select_strings *str)
 		return css_error_from_lwc_error(error);
 
 	error = lwc_intern_string(
+			"defined", SLEN("defined"),
+			&str->defined);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
 			"nth-child", SLEN("nth-child"),
 			&str->nth_child);
 	if (error != lwc_error_ok)
@@ -243,6 +249,7 @@ void css_select_strings_unref(css_select_strings *str)
 	lwc_string_unref(str->hover);
 	lwc_string_unref(str->active);
 	lwc_string_unref(str->focus);
+	lwc_string_unref(str->defined);
 	lwc_string_unref(str->nth_child);
 	lwc_string_unref(str->nth_last_child);
 	lwc_string_unref(str->nth_of_type);

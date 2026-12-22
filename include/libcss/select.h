@@ -183,6 +183,10 @@ typedef struct css_select_handler {
 	 * NULL if that is the root of the document, as for stylesheets.
 	 */
 	css_error (*node_is_scope)(void *pw, void *node, bool *match);
+
+	/** Whether an element is what it is to be (HTML 4.13.1, :defined).
+	 * NULL if there are no custom elements. */
+	css_error (*node_is_defined)(void *pw, void *node, bool *match);
 } css_select_handler;
 
 /**

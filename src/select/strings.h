@@ -19,6 +19,7 @@ typedef struct {
 	lwc_string *hover;
 	lwc_string *active;
 	lwc_string *focus;
+	lwc_string *defined;
 	lwc_string *nth_child;
 	lwc_string *nth_last_child;
 	lwc_string *nth_of_type;

@@ -45,7 +45,8 @@ typedef enum css_selector_type {
 	CSS_SELECTOR_ATTRIBUTE_INCLUDES,
 	CSS_SELECTOR_ATTRIBUTE_PREFIX,
 	CSS_SELECTOR_ATTRIBUTE_SUFFIX,
-	CSS_SELECTOR_ATTRIBUTE_SUBSTRING
+	CSS_SELECTOR_ATTRIBUTE_SUBSTRING,
+	CSS_SELECTOR_LIST	/**< :is(), :where(), or :not() if negated */
 } css_selector_type;
 
 typedef enum css_combinator {
@@ -58,8 +59,17 @@ typedef enum css_combinator {
 
 typedef enum css_selector_detail_value_type {
 	CSS_SELECTOR_DETAIL_VALUE_STRING,
-	CSS_SELECTOR_DETAIL_VALUE_NTH
+	CSS_SELECTOR_DETAIL_VALUE_NTH,
+	CSS_SELECTOR_DETAIL_VALUE_LIST
 } css_selector_detail_value_type;
+
+/** Selectors of which one has to match (Selectors 4, 4.2 to 4.4) */
+typedef struct css_selector_list {
+	uint32_t refcnt;
+	uint32_t specificity;		/**< What it adds to its selector's */
+	uint32_t n;			/**< May be 0: then nothing matches */
+	css_selector **selectors;
+} css_selector_list;
 
 typedef union css_selector_detail_value {
 	lwc_string *string;		/**< Interned string, or NULL */
@@ -67,6 +77,7 @@ typedef union css_selector_detail_value {
 		int32_t a;
 		int32_t b;
 	} nth;				/**< Data for x = an + b */
+	css_selector_list *list;	/**< With a reference */
 } css_selector_detail_value;
 
 typedef struct css_selector_detail {
@@ -77,7 +88,7 @@ typedef struct css_selector_detail {
 		     comb       : 3,		/**< Type of combinator */
 		     next       : 1,		/**< Another selector detail
 						 * follows */
-		     value_type : 1,		/**< Type of value field */
+		     value_type : 2,		/**< Type of value field */
 		     negate     : 1;		/**< Detail match is inverted */
 } css_selector_detail;
 
@@ -294,6 +305,20 @@ css_error css__stylesheet_selector_create(css_stylesheet *sheet,
 		css_qname *qname, css_selector **selector);
 css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 		css_selector *selector);
+
+void css__selector_list_unref(css_stylesheet *sheet, css_selector_list *list);
+
+/**
+ * What a detail comes down to if it is a list that matches only by its one
+ * selector: that; else NULL
+ */
+static inline const css_selector *css__sole_selector(
+		const css_selector_detail *detail)
+{
+	return detail->type == CSS_SELECTOR_LIST && detail->negate == 0 &&
+			detail->value.list->n == 1 ?
+			detail->value.list->selectors[0] : NULL;
+}
 
 css_error css__stylesheet_selector_detail_init(css_stylesheet *sheet,
 		css_selector_type type, css_qname *qname,

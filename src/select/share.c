@@ -200,34 +200,43 @@ static css_error add_attribute(css_share *share,
 	return CSS_OK;
 }
 
+/** Add the attributes that a selector tests, in lists too */
+static css_error add_selector(css_share *share, const css_selector *selector)
+{
+	css_error error = CSS_OK;
+	uint32_t i;
+
+	for (; selector != NULL; selector = selector->combinator) {
+		const css_selector_detail *d = &selector->data;
+
+		while (error == CSS_OK) {
+			if (is_attribute(d))
+				error = add_attribute(share, d);
+			for (i = 0; d->type == CSS_SELECTOR_LIST && error ==
+					CSS_OK && i < d->value.list->n; i++)
+				error = add_selector(share,
+						d->value.list->selectors[i]);
+			if (d->next == 0)
+				break;
+			d++;
+		}
+	}
+	return error;
+}
+
 static css_error add_rules(css_share *share, const css_rule *rule)
 {
 	css_error error = CSS_OK;
 
 	for (; rule != NULL && error == CSS_OK; rule = rule->next) {
-		const css_selector *selector;
 		uint16_t i;
 
 		switch (rule->type) {
 		case CSS_RULE_SELECTOR:
-			for (i = 0; i < rule->items; i++) {
-				selector = ((const css_rule_selector *) rule)->
-						selectors[i];
-				for (; selector != NULL;
-				     selector = selector->combinator) {
-					const css_selector_detail *d =
-							&selector->data;
-
-					while (error == CSS_OK) {
-						if (is_attribute(d))
-							error = add_attribute(
-								share, d);
-						if (d->next == 0)
-							break;
-						d++;
-					}
-				}
-			}
+			for (i = 0; i < rule->items && error == CSS_OK; i++)
+				error = add_selector(share,
+						((const css_rule_selector *)
+						rule)->selectors[i]);
 			break;
 		case CSS_RULE_MEDIA:
 			error = add_rules(share, ((const css_rule_media *)

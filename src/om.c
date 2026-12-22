@@ -189,6 +189,8 @@ static void write_name(textbuf *b, const lwc_string *name)
 	css__text_ident(b, lwc_string_data(name), lwc_string_length(name));
 }
 
+static void write_selector(textbuf *b, const css_selector *selector);
+
 static void write_detail(textbuf *b, const css_selector_detail *d)
 {
 	static const char * const operators[] = {
@@ -200,9 +202,25 @@ static void write_detail(textbuf *b, const css_selector_detail *d)
 		[CSS_SELECTOR_ATTRIBUTE_SUBSTRING] = "*="
 	};
 
+	uint32_t i;
+
 	if (d->negate)
 		css__text_str(b, ":not(");
 	switch (d->type) {
+	case CSS_SELECTOR_LIST:
+		if (d->negate == 0) {
+			css__text_str(b, ":");
+			write_name(b, d->qname.name);
+			css__text_str(b, "(");
+		}
+		for (i = 0; i < d->value.list->n; i++) {
+			if (i > 0)
+				css__text_str(b, ", ");
+			write_selector(b, d->value.list->selectors[i]);
+		}
+		if (d->negate == 0)
+			css__text_str(b, ")");
+		break;
 	case CSS_SELECTOR_ELEMENT:
 		if (lwc_string_length(d->qname.name) == 1 &&
 				lwc_string_data(d->qname.name)[0] == '*')

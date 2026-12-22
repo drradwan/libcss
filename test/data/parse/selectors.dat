@@ -587,7 +587,7 @@ E:not(:first-line) {}
 #reset
 
 #data
-E:not(:not(bar)) {}
+E:not(:not(bar,)) {}
 #errors
 #expected
 #reset

@@ -132,15 +132,17 @@ static bool counts_before(lwc_string *name)
 	return false;
 }
 
-static css_error add_selector(css_scope_map *map, const css_selector *selector)
+/** \param scope  Where the subject is, as seen from an element it matches */
+static css_error add_selector(css_scope_map *map, const css_selector *selector,
+		uint32_t scope)
 {
-	uint32_t scope = CSS_SCOPE_SELF;
 
 	for (; selector != NULL; selector = selector->combinator) {
 		const css_selector_detail *detail = &selector->data;
 
 		while (true) {
 			css_error error = CSS_OK;
+			uint32_t i;
 
 			switch (detail->type) {
 			case CSS_SELECTOR_CLASS:
@@ -166,6 +168,13 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector)
 			case CSS_SELECTOR_ATTRIBUTE_SUBSTRING:
 				error = add_name(map, CSS_NAME_ATTRIBUTE,
 						detail->qname.name, scope);
+				break;
+			case CSS_SELECTOR_LIST:
+				for (i = 0; i < detail->value.list->n &&
+						error == CSS_OK; i++)
+					error = add_selector(map, detail->
+							value.list->selectors[i],
+							scope);
 				break;
 			default:
 				break;
@@ -205,7 +214,8 @@ static css_error add_rules(css_scope_map *map, const css_rule *rule)
 					(const css_rule_selector *) rule;
 
 			for (i = 0; i < rule->items && error == CSS_OK; i++)
-				error = add_selector(map, r->selectors[i]);
+				error = add_selector(map, r->selectors[i],
+						CSS_SCOPE_SELF);
 		} else if (rule->type == CSS_RULE_MEDIA) {
 			error = add_rules(map,
 				((const css_rule_media *) rule)->first_child);

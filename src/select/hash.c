@@ -644,6 +644,11 @@ lwc_string *_class_name(const css_selector *selector)
 			name = detail->qname.name;
 			break;
 		}
+		if (css__sole_selector(detail) != NULL) {
+			name = _class_name(css__sole_selector(detail));
+			if (name != NULL)
+				break;
+		}
 
 		if (detail->next)
 			detail++;
@@ -670,6 +675,11 @@ lwc_string *_id_name(const css_selector *selector)
 		if (detail->type == CSS_SELECTOR_ID && detail->negate == 0) {
 			name = detail->qname.name;
 			break;
+		}
+		if (css__sole_selector(detail) != NULL) {
+			name = _id_name(css__sole_selector(detail));
+			if (name != NULL)
+				break;
 		}
 
 		if (detail->next)
