@@ -465,7 +465,15 @@ css_rule_kind css_rule_get_kind(const css_rule *rule)
 	case CSS_RULE_IMPORT:
 		return CSS_RULE_KIND_IMPORT;
 	case CSS_RULE_MEDIA:
-		return CSS_RULE_KIND_MEDIA;
+	{
+		const css_rule_media *group = (const css_rule_media *) rule;
+
+		if (group->layer != NULL)
+			return group->block ? CSS_RULE_KIND_LAYER :
+					CSS_RULE_KIND_LAYERS;
+		return group->condition != NULL ? CSS_RULE_KIND_SUPPORTS :
+				CSS_RULE_KIND_MEDIA;
+	}
 	case CSS_RULE_FONT_FACE:
 		return CSS_RULE_KIND_FONT_FACE;
 	case CSS_RULE_PAGE:
@@ -496,7 +504,12 @@ char *css_rule_prelude(const css_rule *rule)
 					rule)->selector);
 		break;
 	case CSS_RULE_MEDIA:
-		write_media(&b, ((const css_rule_media *) rule)->media);
+		if (((const css_rule_media *) rule)->condition != NULL)
+			css__text_str(&b, ((const css_rule_media *)
+					rule)->condition);
+		else if (((const css_rule_media *) rule)->layer == NULL)
+			write_media(&b, ((const css_rule_media *)
+					rule)->media);
 		break;
 	case CSS_RULE_IMPORT:
 		css__text_add(&b, lwc_string_data(((const css_rule_import *)
@@ -642,6 +655,15 @@ static css_error parse_rule(css_stylesheet *sheet, const char *text,
 	return error;
 }
 
+static uint32_t depth_of(const css_rule *rule)
+{
+	uint32_t depth = 0;
+
+	for (; rule->ptype == CSS_RULE_PARENT_RULE; rule = rule->parent)
+		depth++;
+	return depth;
+}
+
 /* Exported function documented in libcss/om.h */
 css_error css_stylesheet_insert_rule(css_stylesheet *sheet, css_rule *group,
 		const char *text, size_t len, uint32_t index, css_rule **rule)
@@ -650,7 +672,8 @@ css_error css_stylesheet_insert_rule(css_stylesheet *sheet, css_rule *group,
 	css_error error;
 
 	if (sheet == NULL || text == NULL || rule == NULL ||
-			(group != NULL && group->type != CSS_RULE_MEDIA) ||
+			(group != NULL && (group->type != CSS_RULE_MEDIA ||
+			depth_of(group) >= CSS_MAX_RULE_DEPTH)) ||
 			index > css_stylesheet_rule_count(sheet, group))
 		return CSS_BADPARM;
 	error = parse_rule(sheet, text, len, rule);

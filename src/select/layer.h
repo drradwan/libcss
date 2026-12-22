@@ -36,7 +36,8 @@ void css__layers_forget(css_layer_ranks *ranks);
 
 /** Take in the layers of a sheet and of those it imports, in their order */
 css_error css__layers_add_sheet(css_layer_ranks *ranks,
-		const css_stylesheet *sheet);
+		const css_stylesheet *sheet, const css_unit_ctx *unit_ctx,
+		const css_media *media, const css_select_strings *str);
 
 /** Once all sheets are in */
 css_error css__layers_rank(css_layer_ranks *ranks);

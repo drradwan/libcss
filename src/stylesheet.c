@@ -413,8 +413,7 @@ css_error css_stylesheet_data_done(css_stylesheet *sheet)
 	for (r = sheet->rule_list; r != NULL; r = r->next) {
 		const css_rule_import *i = (const css_rule_import *) r;
 
-		if (r->type != CSS_RULE_UNKNOWN &&
-				r->type != CSS_RULE_CHARSET &&
+		if (css__rule_goes_first(r) == false &&
 				r->type != CSS_RULE_IMPORT)
 			break;
 
@@ -458,8 +457,7 @@ css_error css_stylesheet_next_pending_import(css_stylesheet *parent,
 	for (r = parent->rule_list; r != NULL; r = r->next) {
 		const css_rule_import *i = (const css_rule_import *) r;
 
-		if (r->type != CSS_RULE_UNKNOWN &&
-				r->type != CSS_RULE_CHARSET &&
+		if (css__rule_goes_first(r) == false &&
 				r->type != CSS_RULE_IMPORT)
 			break;
 
@@ -495,8 +493,7 @@ css_error css_stylesheet_register_import(css_stylesheet *parent,
 	for (r = parent->rule_list; r != NULL; r = r->next) {
 		css_rule_import *i = (css_rule_import *) r;
 
-		if (r->type != CSS_RULE_UNKNOWN &&
-				r->type != CSS_RULE_CHARSET &&
+		if (css__rule_goes_first(r) == false &&
 				r->type != CSS_RULE_IMPORT)
 			break;
 
@@ -1324,6 +1321,8 @@ css_error css__stylesheet_rule_destroy(css_stylesheet *sheet, css_rule *rule)
 		if (media->media != NULL) {
 			css__mq_query_destroy(media->media);
 		}
+		free(media->names);
+		free(media->condition);
 
 		for (c = media->first_child; c != NULL; c = d) {
 			d = c->next;

@@ -141,16 +141,35 @@ typedef struct css_rule_selector {
 	css_style *style;
 } css_rule_selector;
 
+/* Safety limit: rules in rules that are followed by recursion; pages nest a
+ * handful. Fails if larger: a page can use up the stack */
+#define CSS_MAX_RULE_DEPTH 128
+
 typedef struct css_rule_media {
 	css_rule base;
 
 	css_mq_query *media;	/**< Of @supports and @layer: any medium */
 	lwc_string *layer;	/**< The full name of the layer it is, or
 				 * NULL; the sheet has the reference */
+	lwc_string **names;	/**< Every layer it names, the same way */
+	uint32_t n_names;
+	char *condition;	/**< Of @supports and @layer: what was
+				 * written after the name, else NULL */
+	bool block;		/**< It has a block: "@layer a, b;" has none */
 
 	css_rule *first_child;
 	css_rule *last_child;
 } css_rule_media;
+
+/** Whether a rule may come before the imports of a sheet, and does not count */
+static inline bool css__rule_goes_first(const css_rule *rule)
+{
+	return rule->type == CSS_RULE_UNKNOWN ||
+			rule->type == CSS_RULE_CHARSET ||
+			(rule->type == CSS_RULE_MEDIA && ((const css_rule_media *)
+			rule)->layer != NULL && ((const css_rule_media *)
+			rule)->block == false);
+}
 
 typedef struct css_rule_font_face {
 	css_rule base;

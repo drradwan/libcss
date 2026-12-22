@@ -99,6 +99,9 @@ struct css_parser
 	const css_token *pushback;	/**< Push back buffer */
 
 	bool parseError;		/**< A parse error has occurred */
+	bool in_block;			/**< What is read is an at-rule in a
+					 * block, before its own: a '}' ends
+					 * it, as ';' does */
 	parserutils_stack *open_items;	/**< Stack of open brackets */
 
 	bool last_was_ws;		/**< Last token was whitespace */
@@ -480,6 +483,7 @@ css_error css__parser_create_internal(const char *charset,
 	p->quirks = false;
 	p->pushback = NULL;
 	p->parseError = false;
+	p->in_block = false;
 	p->event = NULL;
 	p->last_was_ws = false;
 	p->event_pw = NULL;
@@ -524,6 +528,7 @@ css_error transition(css_parser *parser, parser_state to,
 
 	/* Clear the error flag */
 	parser->parseError = false;
+	parser->in_block = false;
 
 	return CSS_OK;
 }
@@ -548,6 +553,7 @@ css_error transitionNoRet(css_parser *parser, parser_state to)
 
 	/* Clear the error flag */
 	parser->parseError = false;
+	parser->in_block = false;
 
 	return CSS_OK;
 }
@@ -1202,11 +1208,21 @@ css_error parseAtRuleEnd(css_parser *parser)
 			parser_state to = { sBlock, Initial };
 			parser_state subsequent = { sAtRuleEnd, AfterBlock };
 
+			parser->in_block = false;
+
 			error = pushBack(parser, token);
 			if (error != CSS_OK)
 				return error;
 
 			return transition(parser, to, subsequent);
+		} else if (parser->in_block &&
+				lwc_string_data(token->idata)[0] == '}') {
+			error = pushBack(parser, token);
+			if (error != CSS_OK)
+				return error;
+
+			state->substate = AfterBlock;
+			break;
 		} else if (lwc_string_data(token->idata)[0] != ';') {
 			/* Again, should never happen */
 			assert(0 && "Expected ;");
@@ -1374,6 +1390,7 @@ css_error parseBlockContent(css_parser *parser)
 				if (error != CSS_OK)
 					return error;
 
+				parser->in_block = true;
 				return transition(parser, to, subsequent);
 			} else if (token->type == CSS_TOKEN_ATKEYWORD) {
 				state->substate = WS;
@@ -1492,6 +1509,7 @@ css_error parseBlockContent(css_parser *parser)
 		case AfterAtRule:
 			/* One that is not known was skipped: that is all */
 			parser->parseError = false;
+			parser->in_block = false;
 			discard_tokens(parser);
 			state->substate = WS;
 			/* Fall through */
@@ -1977,7 +1995,9 @@ css_error parseAny0(css_parser *parser)
 					lwc_string_data(
 						token->idata)[0] == ')' ||
 					lwc_string_data(
-						token->idata)[0] == ']')) {
+						token->idata)[0] == ']' ||
+					(parser->in_block && lwc_string_data(
+						token->idata)[0] == '}'))) {
 				return done(parser);
 			}
 
@@ -2439,6 +2459,16 @@ css_error parseMalformedAtRule(css_parser *parser)
 					break;
 				else
 					continue;
+			}
+
+			/* Nothing of ours is open: it ends the block we are in */
+			if (data[0] == '}' && parser->in_block &&
+					match == NULL) {
+				error = pushBack(parser, token);
+				if (error != CSS_OK)
+					return error;
+				discard_tokens(parser);
+				return done(parser);
 			}
 
 			/* Get corresponding start tokens for end tokens */

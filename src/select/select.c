@@ -1185,7 +1185,8 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	if (ctx->layers.ready == false) {
 		for (i = 0; i < ctx->n_sheets; i++) {
 			error = css__layers_add_sheet(&ctx->layers,
-					ctx->sheets[i].sheet);
+					ctx->sheets[i].sheet, state.unit_ctx,
+					state.media, &ctx->str);
 			if (error != CSS_OK)
 				goto cleanup;
 		}
@@ -1893,11 +1894,13 @@ css_error select_from_sheet(css_select_ctx *ctx, const css_stylesheet *sheet,
 	do {
 		/* Find first non-charset rule, if we're at the list head */
 		if (rule == s->rule_list) {
-			while (rule != NULL && rule->type == CSS_RULE_CHARSET)
+			while (rule != NULL && css__rule_goes_first(rule))
 				rule = rule->next;
 		}
 
-		if (rule != NULL && rule->type == CSS_RULE_IMPORT) {
+		if (rule != NULL && css__rule_goes_first(rule)) {
+			rule = rule->next;
+		} else if (rule != NULL && rule->type == CSS_RULE_IMPORT) {
 			/* Current rule is an import */
 			const css_rule_import *import =
 					(const css_rule_import *) rule;

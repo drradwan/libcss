@@ -103,7 +103,11 @@ typedef enum css_rule_kind {
 	CSS_RULE_KIND_IMPORT    = 3,
 	CSS_RULE_KIND_MEDIA     = 4,
 	CSS_RULE_KIND_FONT_FACE = 5,
-	CSS_RULE_KIND_PAGE      = 6
+	CSS_RULE_KIND_PAGE      = 6,
+	CSS_RULE_KIND_SUPPORTS  = 12,
+	/* CSSOM gives these no number: their type is 0 */
+	CSS_RULE_KIND_LAYER     = 32,	/**< "@layer a { }" */
+	CSS_RULE_KIND_LAYERS    = 33	/**< "@layer a, b;" */
 } css_rule_kind;
 
 /**

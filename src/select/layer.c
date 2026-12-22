@@ -10,6 +10,8 @@
 #include <string.h>
 
 #include "select/layer.h"
+#include "select/select.h"
+#include "select/mq.h"
 
 /** Safety limit: beyond it a layer ranks as the last one does */
 #define MAX_LAYERS (CSS_LAYER_NONE - 1)
@@ -63,27 +65,46 @@ static css_error add(css_layer_ranks *ranks, lwc_string *name)
 	return CSS_OK;
 }
 
-/* documented in layer.h */
-css_error css__layers_add_sheet(css_layer_ranks *ranks,
-		const css_stylesheet *sheet)
+static css_error add_rules(css_layer_ranks *ranks, const css_rule *rule,
+		const css_unit_ctx *unit_ctx, const css_media *media,
+		const css_select_strings *str)
 {
 	css_error error = CSS_OK;
-	const css_rule *rule;
 	uint32_t i;
 
-	/* imports come first in a sheet */
-	for (rule = sheet->rule_list; rule != NULL && error == CSS_OK &&
-			(rule->type == CSS_RULE_CHARSET ||
-			rule->type == CSS_RULE_IMPORT); rule = rule->next) {
-		if (rule->type == CSS_RULE_IMPORT && ((const css_rule_import *)
-				rule)->sheet != NULL)
-			error = css__layers_add_sheet(ranks,
-					((const css_rule_import *)
-					rule)->sheet);
+	for (; rule != NULL && error == CSS_OK; rule = rule->next) {
+		if (rule->type == CSS_RULE_IMPORT) {
+			const css_rule_import *import =
+					(const css_rule_import *) rule;
+
+			if (import->sheet != NULL && mq__list_match(
+					import->media, unit_ctx, media, str))
+				error = css__layers_add_sheet(ranks,
+						import->sheet, unit_ctx, media,
+						str);
+		} else if (rule->type == CSS_RULE_MEDIA) {
+			const css_rule_media *group =
+					(const css_rule_media *) rule;
+
+			if (mq__list_match(group->media, unit_ctx, media,
+					str) == false)
+				continue;
+			for (i = 0; i < group->n_names && error == CSS_OK; i++)
+				error = add(ranks, group->names[i]);
+			if (error == CSS_OK)
+				error = add_rules(ranks, group->first_child,
+						unit_ctx, media, str);
+		}
 	}
-	for (i = 0; i < sheet->n_layers && error == CSS_OK; i++)
-		error = add(ranks, sheet->layers[i]);
 	return error;
+}
+
+/* documented in layer.h */
+css_error css__layers_add_sheet(css_layer_ranks *ranks,
+		const css_stylesheet *sheet, const css_unit_ctx *unit_ctx,
+		const css_media *media, const css_select_strings *str)
+{
+	return add_rules(ranks, sheet->rule_list, unit_ctx, media, str);
 }
 
 /** Whether a layer is directly in another, or in none for NULL */
