@@ -11,6 +11,8 @@
  * Their values are kept as interned strings, see select/transform.h.
  */
 
+#include <stdlib.h>
+
 #include "bytecode/bytecode.h"
 #include "bytecode/opcodes.h"
 #include "parse/properties/properties.h"
@@ -19,35 +21,68 @@
 #include "select/grid.h"
 #include "select/transform.h"
 
-/** What the words of a calc() are: 'N'umber, 'A'ngle, 'L'ength with or without
- * percentages, or 0 for a mixture */
-static char calc_kind(const uint32_t *words, size_t n, bool *percent)
+/**
+ * What the words of a calc() come to (Values 4, 10.9): 'N'umber, 'A'ngle,
+ * 'L'ength, 'P'ercentage, 'B'oth of those, or 0 if they do not go together
+ */
+static char calc_kind(const uint32_t *words, size_t n)
 {
-	char kind = 'N';
-	size_t i = 0;
+	/* No more is on the stack than there are words */
+	char *kinds = malloc(n + 1), kind = 0;
+	size_t i = 0, count = 0;
 
-	while (i < n) {
-		char is;
+	if (kinds == NULL)
+		return 0;
+	while (i < n && words[i] != CALC_FINISH) {
+		char a, b;
 
 		switch (words[i]) {
 		case CALC_PUSH_VALUE:
-			is = (words[i + 2] & UNIT_ANGLE) != 0 ? 'A' : 'L';
-			if (words[i + 2] == UNIT_PCT)
-				*percent = true;
-			if (kind != 'N' && kind != is)
-				return 0;
-			kind = is;
+			kinds[count++] = (words[i + 2] & UNIT_ANGLE) != 0 ?
+					'A' : words[i + 2] == UNIT_PCT ? 'P' :
+					'L';
 			i += 3;
-			break;
+			continue;
 		case CALC_PUSH_NUMBER:
+			kinds[count++] = 'N';
 			i += 2;
-			break;
-		default:
-			i++;
-			break;
+			continue;
 		}
+		if (count < 2)
+			break;
+		b = kinds[--count];
+		a = kinds[count - 1];
+		if (words[i] == CALC_MULTIPLY || words[i] == CALC_DIVIDE) {
+			if (b != 'N' && (a != 'N' || words[i] == CALC_DIVIDE))
+				break;
+			kinds[count - 1] = a == 'N' ? b : a;
+		} else if (a != b) {
+			if (a == 'N' || a == 'A' || b == 'N' || b == 'A')
+				break;
+			kinds[count - 1] = 'B';
+		}
+		i++;
 	}
+	if (i < n && words[i] == CALC_FINISH && count == 1)
+		kind = kinds[0];
+	free(kinds);
 	return kind;
+}
+
+/** Whether an argument can be what a calc() comes to */
+static bool is_allowed(char kind, char is)
+{
+	switch (kind) {
+	case 'N':
+	case 'A':
+		return is == kind;
+	case 'S':
+		return is == 'N' || is == 'P';
+	case 'P':
+		return is == 'L' || is == 'P' || is == 'B';
+	default:
+		return is == 'L';
+	}
 }
 
 /**
@@ -69,7 +104,6 @@ static css_error parse_argument(css_language *c,
 	if (is_word(token, CSS_TOKEN_FUNCTION, "calc")) {
 		uint32_t count = 0;
 		size_t at;
-		bool percent = false;
 
 		error = add_word(list, CSS_GRID_SIZE_CALC);
 		if (error != CSS_OK)
@@ -84,11 +118,9 @@ static css_error parse_argument(css_language *c,
 		count = (list->length - at) / sizeof(count) - 1;
 		memcpy(list->data + at, &count, sizeof(count));
 		consumeWhitespace(vector, ctx);
-		if (list->length > MAX_LIST_BYTES || calc_kind(
-				(const uint32_t *) (const void *)
-				(list->data + at) + 1, count, &percent) !=
-				(number ? 'N' : kind == 'A' ? 'A' : 'L') ||
-				(percent && kind != 'P'))
+		if (list->length > MAX_LIST_BYTES || is_allowed(kind,
+				calc_kind((const uint32_t *) (const void *)
+				(list->data + at) + 1, count)) == false)
 			return CSS_INVALID;
 		return CSS_OK;
 	}

@@ -76,34 +76,28 @@ void css_transform_origin(lwc_string *origin, css_grid_size size[3])
 /* Exported function documented in libcss/computed.h */
 css_error css_transform_value(const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, int available,
-		const css_grid_size *size, css_fixed *value)
+		const css_transform_entry *function, unsigned int i,
+		css_fixed *value)
 {
-	css_unit unit = size->unit;
-	css_error error;
+	const css_grid_size *size = &function->argument[i];
+	char kind = css__transform_functions[function->type].arguments[i];
+	css_unit unit;
 
-	switch (size->type) {
-	case CSS_GRID_SIZE_NUMBER:
-		*value = size->value;
-		return CSS_OK;
-	case CSS_GRID_SIZE_CALC:
-		error = css__calculate(style->calc, unit_ctx, available,
-				size->calc, style, &unit, value);
-		if (error == CSS_OK && unit == CSS_UNIT_PX)
-			*value = css_unit_css2device_px(*value,
-					unit_ctx->device_dpi);
-		return error;
-	case CSS_GRID_SIZE_LENGTH:
-		if (unit == CSS_UNIT_DEG || unit == CSS_UNIT_GRAD ||
-				unit == CSS_UNIT_RAD ||
-				unit == CSS_UNIT_TURN) {
-			*value = css_unit_angle2deg(unit, size->value);
-			return CSS_OK;
-		}
-		break;
-	default:
-		break;
+	if (kind != 'A' && kind != 'N' && kind != 'S')
+		return css_grid_size_px(style, unit_ctx, available, size,
+				value);
+	if (size->type == CSS_GRID_SIZE_CALC) {
+		/* A percentage of 1 is the number that it stands for, if a
+		 * pixel is one */
+		css_unit_ctx same = *unit_ctx;
+
+		same.device_dpi = F_96;
+		return css__calculate(style->calc, &same, 1, size->calc,
+				style, &unit, value);
 	}
-	return css_grid_size_px(style, unit_ctx, available, size, value);
+	*value = kind == 'A' ? css_unit_angle2deg(size->unit, size->value) :
+			size->value;
+	return CSS_OK;
 }
 
 /* Documented in transform.h */

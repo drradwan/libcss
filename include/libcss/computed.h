@@ -789,15 +789,16 @@ bool css_transform_next(lwc_string *list, size_t *pos,
 void css_transform_origin(lwc_string *origin, css_grid_size size[3]);
 
 /**
- * An argument of a transform: a number, an angle in degrees, or a length in
- * pixels of the device
+ * Argument i of a function of a transform: a number, an angle in degrees, or a
+ * length in pixels of the device
  *
- * \param available  What a percentage is of, in pixels
+ * \param available  What a percentage of a length is of, in pixels
  * \return CSS_INVALID for "none"
  */
 css_error css_transform_value(const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, int available,
-		const css_grid_size *size, css_fixed *value);
+		const css_transform_entry *function, unsigned int i,
+		css_fixed *value);
 
 typedef struct css_grid_area {
 	unsigned int row_start, row_end;	/**< lines, from 0 */

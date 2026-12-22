@@ -110,7 +110,10 @@ css_error css_grid_size_px(const css_computed_style *style,
 	if (size->unit == CSS_UNIT_PCT) {
 		if (available < 0)
 			return CSS_INVALID;
-		*px = (css_fixed) ((int64_t) size->value * available / 100);
+		int64_t of = (int64_t) size->value * available / 100;
+
+		*px = of > INT32_MAX ? INT32_MAX : of < INT32_MIN ? INT32_MIN :
+				(css_fixed) of;
 		return CSS_OK;
 	}
 	*px = css_unit_len2device_px(style, unit_ctx, size->value, size->unit);
