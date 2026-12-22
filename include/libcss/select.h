@@ -77,7 +77,10 @@ enum css_select_scope {
 	/** The host of the shadow root whose sheets these are */
 	CSS_SCOPE_HOST        = 1 << 4,
 	/** All in that root, if the name is the host's */
-	CSS_SCOPE_HOST_TREE   = 1 << 5
+	CSS_SCOPE_HOST_TREE   = 1 << 5,
+	/** As CSS_SCOPE_RELATIVE, and also those below the element and after
+	 * it: ":has(:is(.name .in))" */
+	CSS_SCOPE_RELATIVE_BELOW = 1 << 6
 };
 
 typedef enum css_select_handler_version {
@@ -388,6 +391,8 @@ css_error css_select_has(css_select_ctx *ctx, void *node,
 
 css_selector_list *css_selector_list_ref(css_selector_list *list);
 void css_selector_list_unref(css_selector_list *list);
+/** Whether a reference is the only one: the rule has gone */
+bool css_selector_list_is_last_ref(const css_selector_list *list);
 
 /**
  * Forget which styles were selected for which kinds of elements

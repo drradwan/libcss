@@ -1000,6 +1000,12 @@ css_selector_list *css_selector_list_ref(css_selector_list *list)
 }
 
 /* Exported function documented in libcss/select.h */
+bool css_selector_list_is_last_ref(const css_selector_list *list)
+{
+	return list->refcnt == 1;
+}
+
+/* Exported function documented in libcss/select.h */
 void css_selector_list_unref(css_selector_list *list)
 {
 	css__selector_list_unref(NULL, list);

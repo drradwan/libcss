@@ -117,6 +117,8 @@ static css_error add_name(css_scope_map *map, css_select_name_type type,
 	return CSS_OK;
 }
 
+#define RELATIVE (CSS_SCOPE_RELATIVE | CSS_SCOPE_RELATIVE_BELOW)
+
 /** Whether a pseudo class counts the siblings before an element */
 static bool counts_before(lwc_string *name)
 {
@@ -135,9 +137,24 @@ static bool counts_before(lwc_string *name)
 	return false;
 }
 
+/** Whether it can match by what an element is in */
+static bool is_inherited(lwc_string *name)
+{
+	static const char * const names[] = { "disabled", "enabled", "lang" };
+	size_t i;
+
+	for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+		if (lwc_string_length(name) == strlen(names[i]) &&
+				strncasecmp(lwc_string_data(name), names[i],
+						strlen(names[i])) == 0)
+			return true;
+	}
+	return false;
+}
+
 /** \param scope  Where the subject is, as seen from an element it matches */
 static css_error add_selector(css_scope_map *map, const css_selector *selector,
-		uint32_t scope)
+		uint32_t scope, bool nested)
 {
 
 	for (; selector != NULL; selector = selector->combinator) {
@@ -158,9 +175,12 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 				break;
 			case CSS_SELECTOR_PSEUDO_CLASS:
 				error = add_name(map, CSS_NAME_PSEUDO_CLASS,
-						detail->qname.name, scope);
+						detail->qname.name,
+						(scope & RELATIVE) != 0 &&
+						is_inherited(detail->qname.name)
+						? RELATIVE : scope);
 				if (counts_before(detail->qname.name) &&
-						scope != CSS_SCOPE_RELATIVE)
+						(scope & RELATIVE) == 0)
 					map->order_matters = true;
 				break;
 			case CSS_SELECTOR_ATTRIBUTE:
@@ -181,7 +201,7 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 							value.list->selectors[i],
 							scope == CSS_SCOPE_SELF ?
 							CSS_SCOPE_HOST :
-							CSS_SCOPE_HOST_TREE);
+							CSS_SCOPE_HOST_TREE, false);
 				break;
 			case CSS_SELECTOR_HAS:
 				map->relative = true;
@@ -191,14 +211,16 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 						error == CSS_OK; i++)
 					error = add_selector(map, detail->
 							value.list->selectors[i],
-							CSS_SCOPE_RELATIVE);
+							CSS_SCOPE_RELATIVE, false);
 				break;
 			case CSS_SELECTOR_LIST:
+				/* what is before the subject of one of these
+				 * may be around the element that :has() */
 				for (i = 0; i < detail->value.list->n &&
 						error == CSS_OK; i++)
 					error = add_selector(map, detail->
 							value.list->selectors[i],
-							scope);
+							scope, true);
 				break;
 			default:
 				break;
@@ -212,7 +234,10 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 
 		/* All of these are asked of again from the element whose
 		 * :has() it is */
-		if (scope == CSS_SCOPE_RELATIVE) {
+		if ((scope & RELATIVE) != 0) {
+			if (nested && selector->data.comb !=
+					CSS_COMBINATOR_NONE)
+				scope = RELATIVE;
 			if (selector->data.comb == CSS_COMBINATOR_SIBLING ||
 					selector->data.comb ==
 					CSS_COMBINATOR_GENERIC_SIBLING)
@@ -249,7 +274,7 @@ static css_error add_rules(css_scope_map *map, const css_rule *rule)
 
 			for (i = 0; i < rule->items && error == CSS_OK; i++)
 				error = add_selector(map, r->selectors[i],
-						CSS_SCOPE_SELF);
+						CSS_SCOPE_SELF, false);
 		} else if (rule->type == CSS_RULE_MEDIA) {
 			error = add_rules(map,
 				((const css_rule_media *) rule)->first_child);
