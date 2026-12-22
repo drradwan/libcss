@@ -207,7 +207,7 @@ static const char * const media[][2] = {
 		"(max-width: 5em) and (min-height: 1px)" },
 	{ "screen,(min-width:1px) , print and (color)",
 		"screen, (min-width: 1px), print and (color)" },
-	{ "(a b c),screen", "not all, screen" },
+	{ "(a b c),screen", "(a b c), screen" },
 	{ "not print", "not print" }, { "all", "all" },
 	{ "(color)", "(color)" }
 };

@@ -10,6 +10,7 @@
 
 #include <assert.h>
 #include <string.h>
+#include <strings.h>
 
 #include "parse/propstrings.h"
 #include "parse/properties/utils.h"
@@ -59,6 +60,15 @@ static css_error font_face_parse_font_family(css_language *c,
 	return CSS_OK;
 }
 
+/** Whether a format() is that one (CSS Fonts 4, 4.3.1); a file with variations
+ * is of the same kind as one without */
+static bool is_format(lwc_string *string, const char *format)
+{
+	return lwc_string_length(string) == strlen(format) &&
+			strncasecmp(lwc_string_data(string), format,
+					strlen(format)) == 0;
+}
+
 static css_error font_face_src_parse_format(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_font_face_format *format)
@@ -80,7 +90,13 @@ static css_error font_face_src_parse_format(css_language *c,
 		if (token == NULL || token->type != CSS_TOKEN_STRING)
 			return CSS_INVALID;
 
-		if (lwc_string_isequal(token->idata,
+		if (is_format(token->idata, "woff-variations")) {
+			*format |= CSS_FONT_FACE_FORMAT_WOFF;
+		} else if (is_format(token->idata, "truetype-variations") ||
+				is_format(token->idata, "opentype-variations") ||
+				is_format(token->idata, "collection")) {
+			*format |= CSS_FONT_FACE_FORMAT_OPENTYPE;
+		} else if (lwc_string_isequal(token->idata,
 				c->strings[WOFF], &match) == lwc_error_ok &&
 				match) {
 		    	*format |= CSS_FONT_FACE_FORMAT_WOFF;
