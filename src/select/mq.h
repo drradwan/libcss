@@ -17,11 +17,6 @@
 #include "select/unit.h"
 #include "utils/utils.h"
 
-/**
- * Read a media feature's value as a length in pixels
- *
- * \return false if it is none; a zero needs no unit.
- */
 static inline css_fixed mq_len2px(const css_unit_ctx *unit_ctx,
 		css_fixed len, uint32_t unit)
 {
@@ -33,6 +28,11 @@ static inline css_fixed mq_len2px(const css_unit_ctx *unit_ctx,
 			css__to_css_unit(unit));
 }
 
+/**
+ * Read a media feature's value as a length in pixels
+ *
+ * \return false if it is none; a zero needs no unit.
+ */
 static inline bool mq_value_as_px(const css_mq_value *value,
 		const css_unit_ctx *unit_ctx, css_fixed *px)
 {
