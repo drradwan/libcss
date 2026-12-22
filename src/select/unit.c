@@ -537,8 +537,10 @@ css_fixed css_unit_angle2deg(const css_unit unit, const css_fixed angle)
 		return FMUL(angle, FLTTOFIX(0.9));
 	} else if (unit == CSS_UNIT_RAD) {
 		return FDIV(FMUL(angle, F_180), F_PI);
+	} else if (unit == CSS_UNIT_TURN) {
+		return FMUL(angle, F_360);
 	} else {
-		/* Must be degrees as DEG/RAD/GRAD are all angle kinds */
+		/* Must be degrees as DEG/RAD/GRAD/TURN are all angle kinds */
 		return angle;
 	}
 }

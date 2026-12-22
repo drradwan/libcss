@@ -290,6 +290,8 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("padding-inline"),
 	SMAP("padding-inline-end"),
 	SMAP("padding-inline-start"),
+	SMAP("transform"),
+	SMAP("transform-origin"),
 
 	SMAP("inherit"),
 	SMAP("unset"),

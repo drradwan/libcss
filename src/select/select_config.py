@@ -103,6 +103,8 @@ style = {
     ('grid_column_start', 2, 'string'),
     ('grid_column_end', 2, 'string'),
     ('container_name', 2, 'string'),
+    ('transform', 2, 'string'),
+    ('transform_origin', 2, 'string'),
     ('margin_top', 2, 'length', 'CSS_MARGIN_SET'),
     ('margin_right', 2, 'length', 'CSS_MARGIN_SET'),
     ('margin_bottom', 2, 'length', 'CSS_MARGIN_SET'),

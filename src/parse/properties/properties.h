@@ -313,6 +313,12 @@ css_error css__parse_fill(css_language *c,
 css_error css__parse_stroke(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
+css_error css__parse_transform(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
+css_error css__parse_transform_origin(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
 css_error css__parse_justify_self(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
@@ -762,6 +768,8 @@ extern const uint32_t property_unit_mask[CSS_N_PROPERTIES];
 #define UNIT_MASK_STROKE (0)
 #define UNIT_MASK_CONTAINER_TYPE (0)
 #define UNIT_MASK_CONTAINER_NAME (0)
+#define UNIT_MASK_TRANSFORM (UNIT_LENGTH | UNIT_PCT | UNIT_ANGLE)
+#define UNIT_MASK_TRANSFORM_ORIGIN (UNIT_LENGTH | UNIT_PCT)
 #define UNIT_MASK_JUSTIFY_CONTENT       (0)
 #define UNIT_MASK_ORDER                 (0)
 #define UNIT_MASK_BACKGROUND_SIZE       (UNIT_LENGTH | UNIT_PCT)

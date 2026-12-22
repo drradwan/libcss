@@ -52,6 +52,7 @@ DIR_SOURCES :=				\
 	flex_flow.c			\
 	font.c				\
 	grid.c				\
+	transform.c			\
 	font_family.c			\
 	font_weight.c			\
 	gap.c				\

@@ -212,6 +212,8 @@ css_error css_computed_style_destroy(css_computed_style *style)
 	lwc_string_unref(style->i.grid_column_start);
 	lwc_string_unref(style->i.grid_column_end);
 	lwc_string_unref(style->i.container_name);
+	lwc_string_unref(style->i.transform);
+	lwc_string_unref(style->i.transform_origin);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1485,6 +1487,18 @@ uint8_t css_computed_container_name(const css_computed_style *style,
 		lwc_string **names)
 {
 	return get_container_name(style, names);
+}
+
+uint8_t css_computed_transform(const css_computed_style *style,
+		lwc_string **functions)
+{
+	return get_transform(style, functions);
+}
+
+uint8_t css_computed_transform_origin(const css_computed_style *style,
+		lwc_string **origin)
+{
+	return get_transform_origin(style, origin);
 }
 
 uint8_t css_computed_grid_row_start(const css_computed_style *style,

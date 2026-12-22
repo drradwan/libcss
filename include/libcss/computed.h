@@ -659,6 +659,16 @@ uint8_t css_computed_container_name(
 		const css_computed_style *style,
 		lwc_string **names);
 
+/** \param functions  Updated with them, for css_transform_next() */
+uint8_t css_computed_transform(
+		const css_computed_style *style,
+		lwc_string **functions);
+
+/** \param origin  Updated with it, for css_transform_origin() */
+uint8_t css_computed_transform_origin(
+		const css_computed_style *style,
+		lwc_string **origin);
+
 uint8_t css_computed_grid_row_start(
 		const css_computed_style *style,
 		lwc_string **value);
@@ -684,7 +694,8 @@ typedef enum css_grid_size_e {
 	CSS_GRID_SIZE_FR,
 	CSS_GRID_SIZE_AUTO,
 	CSS_GRID_SIZE_MIN_CONTENT,
-	CSS_GRID_SIZE_MAX_CONTENT
+	CSS_GRID_SIZE_MAX_CONTENT,
+	CSS_GRID_SIZE_NUMBER		/**< only in a transform */
 } css_grid_size_e;
 
 typedef struct css_grid_size {
@@ -729,6 +740,64 @@ bool css_grid_next(lwc_string *list, size_t *pos, css_grid_entry *entry);
 css_error css_grid_size_px(const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, int available,
 		const css_grid_size *size, css_fixed *px);
+
+/** The functions of transform (CSS Transforms 1, 12 and 2, 12) */
+typedef enum css_transform_function_e {
+	CSS_TRANSFORM_MATRIX,
+	CSS_TRANSFORM_MATRIX3D,
+	CSS_TRANSFORM_TRANSLATE,
+	CSS_TRANSFORM_TRANSLATE_X,
+	CSS_TRANSFORM_TRANSLATE_Y,
+	CSS_TRANSFORM_TRANSLATE_Z,
+	CSS_TRANSFORM_TRANSLATE_3D,
+	CSS_TRANSFORM_SCALE,
+	CSS_TRANSFORM_SCALE_X,
+	CSS_TRANSFORM_SCALE_Y,
+	CSS_TRANSFORM_SCALE_Z,
+	CSS_TRANSFORM_SCALE_3D,
+	CSS_TRANSFORM_ROTATE,
+	CSS_TRANSFORM_ROTATE_X,
+	CSS_TRANSFORM_ROTATE_Y,
+	CSS_TRANSFORM_ROTATE_Z,
+	CSS_TRANSFORM_ROTATE_3D,
+	CSS_TRANSFORM_SKEW,
+	CSS_TRANSFORM_SKEW_X,
+	CSS_TRANSFORM_SKEW_Y,
+	CSS_TRANSFORM_PERSPECTIVE,
+
+	CSS_TRANSFORM_FUNCTIONS		/**< how many there are */
+} css_transform_function_e;
+
+typedef struct css_transform_entry {
+	css_transform_function_e type;
+	unsigned int n;			/**< how many arguments it has */
+	css_grid_size argument[16];
+} css_transform_entry;
+
+/**
+ * Read the next function of a transform
+ *
+ * \param list   The value of the property
+ * \param pos    Where to go on, 0 at first
+ * \param entry  Updated to the function; it points into the list
+ * \return false at the end
+ */
+bool css_transform_next(lwc_string *list, size_t *pos,
+		css_transform_entry *entry);
+
+/** Read the x, y and z of a transform-origin */
+void css_transform_origin(lwc_string *origin, css_grid_size size[3]);
+
+/**
+ * An argument of a transform: a number, an angle in degrees, or a length in
+ * pixels of the device
+ *
+ * \param available  What a percentage is of, in pixels
+ * \return CSS_INVALID for "none"
+ */
+css_error css_transform_value(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, int available,
+		const css_grid_size *size, css_fixed *value);
 
 typedef struct css_grid_area {
 	unsigned int row_start, row_end;	/**< lines, from 0 */

@@ -20,7 +20,9 @@
 
 /* ── Tracks ────────────────────────────────────────────────────────────── */
 
-static size_t read_size(const uint32_t *words, size_t at, css_grid_size *size)
+/* Documented in grid.h */
+size_t css__grid_read_size(const uint32_t *words, size_t at,
+		css_grid_size *size)
 {
 	size->type = words[at++];
 	size->value = 0;
@@ -32,6 +34,7 @@ static size_t read_size(const uint32_t *words, size_t at, css_grid_size *size)
 		size->unit = css__to_css_unit(words[at++]);
 		break;
 	case CSS_GRID_SIZE_FR:
+	case CSS_GRID_SIZE_NUMBER:
 		size->value = (css_fixed) words[at++];
 		break;
 	case CSS_GRID_SIZE_CALC:
@@ -59,13 +62,13 @@ bool css_grid_next(lwc_string *list, size_t *pos, css_grid_entry *entry)
 	switch (words[at++]) {
 	case GRID_TRACK:
 		entry->type = CSS_GRID_TRACK;
-		at = read_size(words, at, &entry->min);
-		at = read_size(words, at, &entry->max);
+		at = css__grid_read_size(words, at, &entry->min);
+		at = css__grid_read_size(words, at, &entry->max);
 		break;
 	case GRID_FIT_CONTENT:
 		entry->type = CSS_GRID_FIT_CONTENT;
 		entry->min.type = CSS_GRID_SIZE_AUTO;
-		at = read_size(words, at, &entry->max);
+		at = css__grid_read_size(words, at, &entry->max);
 		break;
 	case GRID_NAME:
 		entry->type = CSS_GRID_LINE_NAME;
@@ -114,7 +117,8 @@ css_error css_grid_size_px(const css_computed_style *style,
 	return CSS_OK;
 }
 
-static void size_text(textbuf *b, const css_computed_style *style,
+/* Documented in grid.h */
+void css__grid_size_text(textbuf *b, const css_computed_style *style,
 		const css_grid_size *size, const css_unit_ctx *unit_ctx)
 {
 	css_fixed value = size->value;
@@ -122,7 +126,8 @@ static void size_text(textbuf *b, const css_computed_style *style,
 
 	switch (size->type) {
 	case CSS_GRID_SIZE_LENGTH:
-		if (unit_ctx != NULL && unit != CSS_UNIT_PCT) {
+		if (unit_ctx != NULL && unit != CSS_UNIT_PCT &&
+				unit < CSS_UNIT_DEG) {
 			value = css_unit_len2css_px(style, unit_ctx, value,
 					unit);
 			unit = CSS_UNIT_PX;
@@ -135,6 +140,9 @@ static void size_text(textbuf *b, const css_computed_style *style,
 	case CSS_GRID_SIZE_FR:
 		css__text_number(b, value);
 		css__text_str(b, "fr");
+		break;
+	case CSS_GRID_SIZE_NUMBER:
+		css__text_number(b, value);
 		break;
 	case CSS_GRID_SIZE_AUTO:
 		css__text_str(b, "auto");
@@ -196,20 +204,20 @@ void css__grid_text(textbuf *b, const css_computed_style *style,
 			break;
 		case CSS_GRID_FIT_CONTENT:
 			css__text_str(b, "fit-content(");
-			size_text(b, style, &entry.max, unit_ctx);
+			css__grid_size_text(b, style, &entry.max, unit_ctx);
 			css__text_str(b, ")");
 			break;
 		default:
 			if (is_same_size(&entry.min, &entry.max) ||
 					(entry.min.type == CSS_GRID_SIZE_AUTO &&
 					entry.max.type == CSS_GRID_SIZE_FR)) {
-				size_text(b, style, &entry.max, unit_ctx);
+				css__grid_size_text(b, style, &entry.max, unit_ctx);
 				break;
 			}
 			css__text_str(b, "minmax(");
-			size_text(b, style, &entry.min, unit_ctx);
+			css__grid_size_text(b, style, &entry.min, unit_ctx);
 			css__text_str(b, ", ");
-			size_text(b, style, &entry.max, unit_ctx);
+			css__grid_size_text(b, style, &entry.max, unit_ctx);
 			css__text_str(b, ")");
 			break;
 		}

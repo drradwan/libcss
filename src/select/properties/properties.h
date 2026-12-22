@@ -102,6 +102,8 @@ PROPERTY_FUNCS(justify_items);
 PROPERTY_FUNCS(justify_self);
 PROPERTY_FUNCS(container_type);
 PROPERTY_FUNCS(container_name);
+PROPERTY_FUNCS(transform);
+PROPERTY_FUNCS(transform_origin);
 PROPERTY_FUNCS(fill);
 PROPERTY_FUNCS(stroke);
 PROPERTY_FUNCS(left);

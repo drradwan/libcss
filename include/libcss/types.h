@@ -111,7 +111,9 @@ typedef enum css_unit {
 	CSS_UNIT_HZ                 = 0x1b,
 	CSS_UNIT_KHZ                = 0x1c,
 
-	CSS_UNIT_CALC               = 0x1d  /**< Un-resolved calc() */
+	CSS_UNIT_CALC               = 0x1d, /**< Un-resolved calc() */
+
+	CSS_UNIT_TURN               = 0x1e
 } css_unit;
 
 /**

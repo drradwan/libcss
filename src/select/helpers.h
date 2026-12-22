@@ -36,6 +36,7 @@ static inline css_unit css__to_css_unit(uint32_t u)
 	case UNIT_DEG:  return CSS_UNIT_DEG;
 	case UNIT_GRAD: return CSS_UNIT_GRAD;
 	case UNIT_RAD:  return CSS_UNIT_RAD;
+	case UNIT_TURN: return CSS_UNIT_TURN;
 	case UNIT_MS:   return CSS_UNIT_MS;
 	case UNIT_S:    return CSS_UNIT_S;
 	case UNIT_HZ:   return CSS_UNIT_HZ;

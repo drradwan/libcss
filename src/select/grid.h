@@ -22,7 +22,7 @@
  *   GRID_FILL or GRID_FIT ... GRID_END   repeat(auto-fill or auto-fit, ...)
  *
  * A size is a css_grid_size_e, followed by value and unit for a length, by the
- * value for fr, and by the number of words and those of the expression for
+ * value for fr or a number, and by the number of words and those of the expression for
  * calc(). repeat() with a number is written out.
  */
 enum grid_word {
@@ -49,6 +49,13 @@ const char *css__grid_cell(const char *areas, size_t areas_len, size_t *pos,
 /** A list of tracks as text */
 void css__grid_text(textbuf *b, const css_computed_style *style,
 		lwc_string *tracks, const css_unit_ctx *unit_ctx);
+
+/** Read a size from the words at at; returns where the next is */
+size_t css__grid_read_size(const uint32_t *words, size_t at,
+		css_grid_size *size);
+
+void css__grid_size_text(textbuf *b, const css_computed_style *style,
+		const css_grid_size *size, const css_unit_ctx *unit_ctx);
 
 /** calc() as text, from its words */
 void css__calc_text(textbuf *b, const css_computed_style *style,

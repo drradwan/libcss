@@ -541,7 +541,8 @@ enum op_container_type {
 	CONTAINER_TYPE_INLINE_SIZE	= 0x0002
 };
 
-/* CONTAINER_NAME: GRID_SET with a string, the names with a space between */
+/* CONTAINER_NAME: GRID_SET with a string, the names with a space between;
+ * TRANSFORM and TRANSFORM_ORIGIN: with those that select/transform.h has */
 
 enum op_justify_self {
 	JUSTIFY_SELF_STRETCH		= ALIGN_SELF_STRETCH,

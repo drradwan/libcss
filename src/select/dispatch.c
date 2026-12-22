@@ -599,6 +599,14 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 		PROPERTY_FUNCS(container_name),
 		0,
 	},
+	[CSS_PROP_TRANSFORM] = {
+		PROPERTY_FUNCS(transform),
+		0,
+	},
+	[CSS_PROP_TRANSFORM_ORIGIN] = {
+		PROPERTY_FUNCS(transform_origin),
+		0,
+	},
 	[CSS_PROP_FILL] = {
 		PROPERTY_FUNCS(fill),
 		1,

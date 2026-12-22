@@ -22,6 +22,7 @@
 #include "select/calc.h"
 #include "select/computed.h"
 #include "select/grid.h"
+#include "select/transform.h"
 #include "select/propget.h"
 #include "select/unit.h"
 #include "select/helpers.h"
@@ -145,7 +146,7 @@ void css__text_length(textbuf *b, css_fixed n, css_unit unit)
 		[CSS_UNIT_VB] = "vb", [CSS_UNIT_VMIN] = "vmin",
 		[CSS_UNIT_VMAX] = "vmax", [CSS_UNIT_Q] = "q",
 		[CSS_UNIT_PCT] = "%", [CSS_UNIT_DEG] = "deg",
-		[CSS_UNIT_GRAD] = "grad", [CSS_UNIT_RAD] = "rad",
+		[CSS_UNIT_TURN] = "turn", [CSS_UNIT_GRAD] = "grad", [CSS_UNIT_RAD] = "rad",
 		[CSS_UNIT_MS] = "ms", [CSS_UNIT_S] = "s",
 		[CSS_UNIT_HZ] = "hz", [CSS_UNIT_KHZ] = "khz"
 	};
@@ -850,6 +851,30 @@ GRID(grid_column_start, line, "auto")
 GRID(grid_column_end, line, "auto")
 GRID(container_name, line, "none")
 
+static void write_transform(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx)
+{
+	lwc_string *value = NULL;
+	uint8_t type = get_transform(style, &value);
+
+	if (type == CSS_TRANSFORM_SET)
+		css__transform_text(b, style, value, unit_ctx);
+	else if (type == CSS_TRANSFORM_NONE)
+		css__text_str(b, "none");
+}
+
+static void write_transform_origin(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx)
+{
+	lwc_string *value = NULL;
+	uint8_t type = get_transform_origin(style, &value);
+
+	if (type == CSS_TRANSFORM_ORIGIN_SET)
+		css__transform_origin_text(b, style, value, unit_ctx);
+	else if (type == CSS_TRANSFORM_ORIGIN_CENTER)
+		css__text_str(b, "50% 50%");
+}
+
 /** fill and stroke */
 static void write_paint(textbuf *b, const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, uint8_t type, css_color color)
@@ -1017,6 +1042,8 @@ static const struct property {
 	K(CONTAINER_TYPE, "container-type", container_type,
 		"normal|size|inline-size"),
 	O(CONTAINER_NAME, "container-name", container_name),
+	O(TRANSFORM, "transform", transform),
+	O(TRANSFORM_ORIGIN, "transform-origin", transform_origin),
 	L(HEIGHT, "height", height, "#|auto"),
 	K(JUSTIFY_CONTENT, "justify-content", justify_content, "flex-start|"
 		"flex-end|center|space-between|space-around|space-evenly|"

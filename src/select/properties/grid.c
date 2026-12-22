@@ -91,7 +91,10 @@ STRING_PROPERTY(grid_row_start)
 STRING_PROPERTY(grid_row_end)
 STRING_PROPERTY(grid_column_start)
 STRING_PROPERTY(grid_column_end)
-STRING_PROPERTY(container_name)	/* kept the same way */
+/* kept the same way */
+STRING_PROPERTY(container_name)
+STRING_PROPERTY(transform)
+STRING_PROPERTY(transform_origin)
 
 css_error css__cascade_grid_auto_flow(uint32_t opv, css_style *style,
 		css_select_state *state)
