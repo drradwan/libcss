@@ -259,6 +259,7 @@ typedef struct css_qname {
 	lwc_string *name;
 } css_qname;
 
+typedef struct css_selector_list css_selector_list; /**< Of a :has() */
 typedef struct css_stylesheet css_stylesheet;
 
 typedef struct css_select_ctx css_select_ctx;

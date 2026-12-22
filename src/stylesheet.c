@@ -992,6 +992,19 @@ void css__selector_list_unref(css_stylesheet *sheet, css_selector_list *list)
 	free(list);
 }
 
+/* Exported function documented in libcss/select.h */
+css_selector_list *css_selector_list_ref(css_selector_list *list)
+{
+	list->refcnt++;
+	return list;
+}
+
+/* Exported function documented in libcss/select.h */
+void css_selector_list_unref(css_selector_list *list)
+{
+	css__selector_list_unref(NULL, list);
+}
+
 /**
  * Destroy a selector object
  *
@@ -1005,7 +1018,7 @@ css_error css__stylesheet_selector_destroy(css_stylesheet *sheet,
 	css_selector *c, *d;
 	css_selector_detail *detail;
 
-	if (sheet == NULL || selector == NULL)
+	if (selector == NULL)
 		return CSS_BADPARM;
 
 	/* Must not be attached to a rule */
@@ -1145,11 +1158,14 @@ css_error css__stylesheet_selector_append_specific(css_stylesheet *sheet,
 		(*parent)->specificity += CSS_SPECIFICITY_B;
 		break;
 	case CSS_SELECTOR_LIST:
+	case CSS_SELECTOR_HAS:
 		(*parent)->specificity += detail->value.list->specificity;
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 	case CSS_SELECTOR_ELEMENT:
 		(*parent)->specificity += CSS_SPECIFICITY_D;
+		break;
+	case CSS_SELECTOR_ANCHOR:
 		break;
 	}
 

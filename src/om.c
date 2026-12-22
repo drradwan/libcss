@@ -208,7 +208,8 @@ static void write_detail(textbuf *b, const css_selector_detail *d)
 		css__text_str(b, ":not(");
 	switch (d->type) {
 	case CSS_SELECTOR_LIST:
-		if (d->negate == 0) {
+	case CSS_SELECTOR_HAS:
+		if (d->negate == 0 || d->type == CSS_SELECTOR_HAS) {
 			css__text_str(b, ":");
 			write_name(b, d->qname.name);
 			css__text_str(b, "(");
@@ -218,7 +219,7 @@ static void write_detail(textbuf *b, const css_selector_detail *d)
 				css__text_str(b, ", ");
 			write_selector(b, d->value.list->selectors[i]);
 		}
-		if (d->negate == 0)
+		if (d->negate == 0 || d->type == CSS_SELECTOR_HAS)
 			css__text_str(b, ")");
 		break;
 	case CSS_SELECTOR_ELEMENT:
@@ -294,8 +295,13 @@ static void write_selector(textbuf *b, const css_selector *selector)
 			[CSS_COMBINATOR_GENERIC_SIBLING] = " ~ "
 		};
 
-		write_selector(b, selector->combinator);
-		css__text_str(b, signs[d->comb]);
+		if (css__is_anchor(selector->combinator)) {
+			/* "> a", or just "a" */
+			css__text_str(b, signs[d->comb] + 1);
+		} else {
+			write_selector(b, selector->combinator);
+			css__text_str(b, signs[d->comb]);
+		}
 	}
 	/* "*" is implied before anything else */
 	if (universal == false || d->next == 0)

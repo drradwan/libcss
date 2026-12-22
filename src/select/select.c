@@ -1681,6 +1681,21 @@ css_error css_select_ctx_name_scope(css_select_ctx *ctx,
 }
 
 /* Exported function documented in public select.h header. */
+css_error css_select_ctx_relative(css_select_ctx *ctx, bool *any,
+		bool *siblings)
+{
+	css_error error;
+
+	if (ctx == NULL || any == NULL || siblings == NULL)
+		return CSS_BADPARM;
+
+	error = css__ensure_scopes(ctx);
+	if (error == CSS_OK)
+		css__scope_map_relative(ctx->scopes, any, siblings);
+	return error;
+}
+
+/* Exported function documented in libcss/select.h */
 css_error css_select_ctx_order_matters(css_select_ctx *ctx, bool *matters)
 {
 	css_error error;
@@ -2479,6 +2494,8 @@ css_error match_selector_chain(css_select_ctx *ctx,
 static css_error note_sibling_test(void *node, css_select_state *state,
 		css_combinator type)
 {
+	if (state->anchor != NULL)
+		return CSS_OK;	/* the :has() itself is noted */
 	if (node == state->node && type == CSS_COMBINATOR_SIBLING) {
 		if (state->depends_on_previous == false) {
 			state->depends_on_previous = true;
@@ -2499,6 +2516,8 @@ static void note_test(const void *node, css_select_state *state,
 {
 	uint32_t i;
 
+	if (state->anchor != NULL)
+		return;
 	if (node == state->previous) {
 		state->depends_on_siblings = true;
 		return;
@@ -2835,6 +2854,141 @@ static css_error match_in_list(css_select_ctx *ctx, void *node,
 	return error;
 }
 
+/** match_in_list() for all that is in a node, till one matches */
+static css_error match_below(css_select_ctx *ctx, void *top,
+		const css_selector *selector, css_select_state *state,
+		bool *match)
+{
+	void *n = top;
+	css_error error;
+
+	*match = false;
+	while (true) {
+		void *next = NULL;
+
+		error = state->handler->first_child_node(state->pw, n, &next);
+		while (error == CSS_OK && next == NULL && n != top) {
+			error = state->handler->next_sibling_node(state->pw, n,
+					&next);
+			if (error == CSS_OK && next == NULL)
+				error = state->handler->parent_node(state->pw,
+						n, &n);
+			if (n == NULL)
+				return error;
+		}
+		if (error != CSS_OK || next == NULL)
+			return error;
+		n = next;
+		error = match_in_list(ctx, n, selector, state, match);
+		if (error != CSS_OK || *match)
+			return error;
+	}
+}
+
+/** Whether a node matches a compound, whatever is around it */
+static css_error match_compound(css_select_ctx *ctx, void *node,
+		const css_selector *selector, css_select_state *state,
+		bool *match)
+{
+	*match = true;
+	if (selector->data.qname.name != ctx->str.universal) {
+		css_error error = state->handler->node_has_name(state->pw,
+				node, &selector->data.qname, match);
+
+		if (error != CSS_OK || *match == false)
+			return error;
+	}
+	return match_details(ctx, node, &selector->data, state, match, NULL);
+}
+
+/** Whether state->anchor has what a selector of :has() is about */
+static css_error match_relative(css_select_ctx *ctx,
+		const css_selector *selector, css_select_state *state,
+		bool *match)
+{
+	const css_selector *first = selector, *second = NULL;
+	const css_select_handler *h = state->handler;
+	bool below, beside;
+	css_error error;
+	void *n = NULL;
+
+	while (css__is_anchor(first->combinator) == false) {
+		second = first;
+		first = first->combinator;
+	}
+	beside = first->data.comb == CSS_COMBINATOR_SIBLING ||
+			first->data.comb == CSS_COMBINATOR_GENERIC_SIBLING;
+	/* "> a + b": b is not in what matches a */
+	below = second == NULL || second->data.comb == CSS_COMBINATOR_ANCESTOR ||
+			second->data.comb == CSS_COMBINATOR_PARENT;
+
+	*match = false;
+	if (beside == false && (first->data.comb == CSS_COMBINATOR_ANCESTOR ||
+			below == false))
+		return match_below(ctx, state->anchor, selector, state, match);
+
+	/* Only in those beside or right below the anchor that match the first
+	 * compound can the rest be: few of a page do */
+	error = beside ? h->next_sibling_node(state->pw, state->anchor, &n) :
+			h->first_child_node(state->pw, state->anchor, &n);
+	while (error == CSS_OK && n != NULL) {
+		bool leads = true;
+
+		if (below)
+			error = match_compound(ctx, n, first, state, &leads);
+		if (error == CSS_OK && leads && second == NULL) {
+			*match = true;
+			return CSS_OK;
+		}
+		if (error == CSS_OK && below == false)
+			error = match_in_list(ctx, n, selector, state, match);
+		if (error == CSS_OK && *match == false && leads)
+			error = match_below(ctx, n, selector, state, match);
+		if (error != CSS_OK || *match)
+			return error;
+		if (first->data.comb == CSS_COMBINATOR_SIBLING && below)
+			return CSS_OK;
+		error = h->next_sibling_node(state->pw, n, &n);
+	}
+	return error;
+}
+
+static css_error match_has(css_select_ctx *ctx, void *node,
+		const css_selector_list *list, css_select_state *state,
+		bool *match)
+{
+	css_error error = CSS_OK;
+	uint32_t i;
+
+	*match = false;
+	/* None is in another's list */
+	assert(state->anchor == NULL);
+	state->anchor = node;
+	for (i = 0; i < list->n && *match == false && error == CSS_OK; i++)
+		error = match_relative(ctx, list->selectors[i], state, match);
+	state->anchor = NULL;
+	return error;
+}
+
+/* Exported function documented in libcss/select.h */
+css_error css_select_has(css_select_ctx *ctx, void *node,
+		const css_selector_list *list, css_select_handler *handler,
+		void *pw, bool *match)
+{
+	css_select_state state;
+
+	if (ctx == NULL || node == NULL || list == NULL || handler == NULL ||
+			handler->first_child_node == NULL || match == NULL)
+		return CSS_BADPARM;
+
+	/* No style is selected and nothing rejected */
+	memset(&state, 0, offsetof(css_select_state, reject_cache));
+	state.node = node;
+	state.handler = handler;
+	state.pw = pw;
+	return match_has(ctx, node, list, &state, match);
+}
+
 css_error match_detail(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element)
@@ -3043,6 +3197,28 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 			error = match_in_list(ctx, node,
 					detail->value.list->selectors[i],
 					state, match);
+		break;
+	case CSS_SELECTOR_HAS: {
+		const css_select_handler *h = state->handler;
+		bool kept = false;
+
+		noted = true;
+		*match = false;
+		if (h->first_child_node == NULL)
+			break;
+		if (h->node_kept_answer != NULL)
+			error = h->node_kept_answer(state->pw, node,
+					detail->value.list, &kept, match);
+		if (error != CSS_OK || kept)
+			break;
+		error = match_has(ctx, node, detail->value.list, state, match);
+		if (error == CSS_OK && h->node_has_answer != NULL)
+			error = h->node_has_answer(state->pw, node,
+					detail->value.list, *match);
+		break;
+	}
+	case CSS_SELECTOR_ANCHOR:
+		*match = node == state->anchor;
 		break;
 	case CSS_SELECTOR_PSEUDO_ELEMENT:
 		*match = true;

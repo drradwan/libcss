@@ -122,6 +122,8 @@ typedef struct css_select_state {
 	bool depends_on_previous;	/* On the group of the one before it */
 	bool depends_on_siblings;	/* On more than that */
 	void *previous;			/* The element before it, if it does */
+	void *anchor;			/* The one whose :has() is matched, or
+					 * NULL: then nothing is noted above */
 
 	css_custom_properties *inherited; /* Of the parent; not owned */
 	struct css_custom_state *custom; /* What was found, or NULL */

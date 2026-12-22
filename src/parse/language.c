@@ -158,6 +158,7 @@ css_error css__language_create(css_stylesheet *sheet, css_parser *parser,
 	c->namespaces = NULL;
 	c->num_namespaces = 0;
 	c->selector_depth = 0;
+	c->in_has = false;
 	c->strings = sheet->propstrings;
 
 	*language = c;
@@ -1743,10 +1744,63 @@ static css_error addToList(css_language *c, css_selector_list *list,
 }
 
 /**
- * Read the rest of :is(), :where() or :not()
+ * Read a selector of :has(), which may begin with a combinator
+ *
+ * It is made to begin with an anchor: "> a b" is the chain anchor > a b
+ */
+static css_error parseRelativeSelector(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_selector **result)
+{
+	const css_token *token = parserutils_vector_peek(vector, *ctx);
+	css_combinator comb = CSS_COMBINATOR_ANCESTOR;
+	css_selector *selector, *first, *anchor;
+	css_selector_detail_value value = { NULL };
+	css_selector_detail detail;
+	css_qname qname;
+	css_error error;
+
+	if (tokenIsChar(token, '+') || tokenIsChar(token, '>') ||
+			tokenIsChar(token, '~')) {
+		error = parseCombinator(c, vector, ctx, &comb);
+		if (error != CSS_OK)
+			return error;
+	}
+	error = parseSelector(c, vector, ctx, &selector);
+	if (error != CSS_OK)
+		return error;
+
+	qname.ns = qname.name = c->strings[UNIVERSAL];
+	error = css__stylesheet_selector_create(c->sheet, &qname, &anchor);
+	if (error == CSS_OK) {
+		error = css__stylesheet_selector_detail_init(c->sheet,
+				CSS_SELECTOR_ANCHOR, &qname, value,
+				CSS_SELECTOR_DETAIL_VALUE_STRING, false,
+				&detail);
+		if (error == CSS_OK)
+			error = css__stylesheet_selector_append_specific(
+					c->sheet, &anchor, &detail);
+		for (first = selector; first->combinator != NULL; )
+			first = first->combinator;
+		if (error == CSS_OK)
+			error = css__stylesheet_selector_combine(c->sheet,
+					comb, anchor, first);
+		if (error != CSS_OK)
+			css__stylesheet_selector_destroy(c->sheet, anchor);
+	}
+	if (error != CSS_OK) {
+		css__stylesheet_selector_destroy(c->sheet, selector);
+		return error;
+	}
+	*result = selector;
+	return CSS_OK;
+}
+
+/**
+ * Read the rest of :is(), :where(), :not() or :has()
  *
  * :is() and :where() forget what is invalid in their lists; an invalid one in
- * :not() makes all of it invalid (Selectors 4, 4.2 and 4.3).
+ * :not() or :has() makes all of it invalid (Selectors 4, 4.2, 4.3 and 4.5).
  *
  * \param specific  Updated with the detail, which has a reference to the list
  */
@@ -1761,13 +1815,14 @@ static css_error parseSelectorArguments(css_language *c,
 
 	/* Safety limit: pages nest two or three; both reading and matching
 	 * go down with it */
-	if (c->selector_depth >= 32)
+	if (c->selector_depth >= 32 || (function == HAS && c->in_has))
 		return CSS_INVALID;
 	list = calloc(1, sizeof(*list));
 	if (list == NULL)
 		return CSS_NOMEM;
 	list->refcnt = 1;
 	c->selector_depth++;
+	c->in_has |= function == HAS;
 	while (more && error == CSS_OK) {
 		parserutils_vector *part;
 		css_selector *selector = NULL;
@@ -1777,9 +1832,10 @@ static css_error parseSelectorArguments(css_language *c,
 		if (error != CSS_OK)
 			break;
 		consumeWhitespace(part, &at);
-		error = parserutils_vector_peek(part, at) != NULL ?
-				parseSelector(c, part, &at, &selector) :
-				CSS_INVALID;
+		error = parserutils_vector_peek(part, at) == NULL ?
+				CSS_INVALID : function == HAS ?
+				parseRelativeSelector(c, part, &at, &selector) :
+				parseSelector(c, part, &at, &selector);
 		if (error == CSS_OK) {
 			error = parserutils_vector_peek(part, at) == NULL ?
 					addToList(c, list, selector) :
@@ -1789,15 +1845,18 @@ static css_error parseSelectorArguments(css_language *c,
 						selector);
 		}
 		parserutils_vector_destroy(part);
-		if (error == CSS_INVALID && function != NOT)
+		if (error == CSS_INVALID && function != NOT && function != HAS)
 			error = CSS_OK;
 	}
 	c->selector_depth--;
+	if (function == HAS)
+		c->in_has = false;
 	if (error == CSS_OK) {
 		if (function == WHERE)
 			list->specificity = 0;
 		value.list = list;
 		error = css__stylesheet_selector_detail_init(c->sheet,
+				function == HAS ? CSS_SELECTOR_HAS :
 				CSS_SELECTOR_LIST, qname, value,
 				CSS_SELECTOR_DETAIL_VALUE_LIST,
 				function == NOT, specific);
@@ -1805,6 +1864,18 @@ static css_error parseSelectorArguments(css_language *c,
 	if (error != CSS_OK)
 		css__selector_list_unref(c->sheet, list);
 	return error;
+}
+
+static bool needsArguments(int pseudo)
+{
+	switch (pseudo) {
+	case NOT: case IS: case WHERE: case MATCHES: case HAS: case LANG:
+	case NTH_CHILD: case NTH_LAST_CHILD:
+	case NTH_OF_TYPE: case NTH_LAST_OF_TYPE:
+		return true;
+	default:
+		return false;
+	}
 }
 
 css_error parsePseudo(css_language *c, const parserutils_vector *vector,
@@ -1844,6 +1915,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 		{ IS, CSS_SELECTOR_PSEUDO_CLASS },
 		{ WHERE, CSS_SELECTOR_PSEUDO_CLASS },
 		{ MATCHES, CSS_SELECTOR_PSEUDO_CLASS },
+		{ HAS, CSS_SELECTOR_PSEUDO_CLASS },
 		{ FOCUS_VISIBLE, CSS_SELECTOR_PSEUDO_CLASS },
 		{ ANY_LINK, CSS_SELECTOR_PSEUDO_CLASS },
 		{ DEFINED, CSS_SELECTOR_PSEUDO_CLASS },
@@ -1914,7 +1986,13 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 			pseudo_lut[lut_idx].index == NOT ||
 			pseudo_lut[lut_idx].index == IS ||
 			pseudo_lut[lut_idx].index == WHERE ||
+			pseudo_lut[lut_idx].index == HAS ||
 			pseudo_lut[lut_idx].index == MATCHES))
+		return CSS_INVALID;
+
+	/* Those with arguments are none without */
+	if (token->type == CSS_TOKEN_IDENT && needsArguments(
+			pseudo_lut[lut_idx].index))
 		return CSS_INVALID;
 
 	/* The keys of a remote or a keyboard are what moves the focus here,
@@ -1950,7 +2028,7 @@ css_error parsePseudo(css_language *c, const parserutils_vector *vector,
 
 			value_type = CSS_SELECTOR_DETAIL_VALUE_NTH;
 		} else if (fun_type == IS || fun_type == WHERE ||
-				fun_type == MATCHES) {
+				fun_type == MATCHES || fun_type == HAS) {
 			return parseSelectorArguments(c, vector, ctx,
 					&qname, fun_type, specific);
 		} else if (fun_type == NOT) {

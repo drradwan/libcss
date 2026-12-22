@@ -70,7 +70,10 @@ enum css_select_scope {
 	CSS_SCOPE_SELF        = 1 << 0,
 	CSS_SCOPE_DESCENDANTS = 1 << 1,
 	/** The siblings after it, and their descendants */
-	CSS_SCOPE_SIBLINGS    = 1 << 2
+	CSS_SCOPE_SIBLINGS    = 1 << 2,
+	/** Those that are asked what they have in or after them: the answers
+	 * told to node_has_answer() may be others */
+	CSS_SCOPE_RELATIVE    = 1 << 3
 };
 
 typedef enum css_select_handler_version {
@@ -187,6 +190,20 @@ typedef struct css_select_handler {
 	/** Whether an element is what it is to be (HTML 4.13.1, :defined).
 	 * NULL if there are no custom elements. */
 	css_error (*node_is_defined)(void *pw, void *node, bool *match);
+
+	/** The first element in a node and the element after a node, or NULL;
+	 * NULL if no element :has() anything */
+	css_error (*first_child_node)(void *pw, void *node, void **child);
+	css_error (*next_sibling_node)(void *pw, void *node, void **sibling);
+
+	/** The answer told before for a node and a :has(), if it still holds.
+	 * NULL, as the next, if they are not kept. */
+	css_error (*node_kept_answer)(void *pw, void *node,
+			const css_selector_list *list, bool *kept, bool *match);
+	/** Told whether a node :has() one of these; the client may keep a
+	 * reference to the list */
+	css_error (*node_has_answer)(void *pw, void *node,
+			css_selector_list *list, bool match);
 } css_select_handler;
 
 /**
@@ -343,6 +360,22 @@ css_error css_select_ctx_name_scope(css_select_ctx *ctx,
  * among its siblings
  */
 css_error css_select_ctx_order_matters(css_select_ctx *ctx, bool *matters);
+
+/**
+ * Find out whether a selector has :has()
+ *
+ * \param siblings  Updated with whether one looks beside its element
+ */
+css_error css_select_ctx_relative(css_select_ctx *ctx, bool *any,
+		bool *siblings);
+
+/** Whether a node :has() one of these now; asks for no kept answer */
+css_error css_select_has(css_select_ctx *ctx, void *node,
+		const css_selector_list *list, css_select_handler *handler,
+		void *pw, bool *match);
+
+css_selector_list *css_selector_list_ref(css_selector_list *list);
+void css_selector_list_unref(css_selector_list *list);
 
 /**
  * Forget which styles were selected for which kinds of elements

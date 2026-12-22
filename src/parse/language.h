@@ -50,6 +50,7 @@ typedef struct css_language {
 	uint32_t num_namespaces;	/**< Number of namespace mappings */
 
 	uint32_t selector_depth;	/**< Lists of selectors it is in */
+	bool in_has;			/**< One of them is of :has() */
 } css_language;
 
 css_error css__language_create(css_stylesheet *sheet, css_parser *parser,

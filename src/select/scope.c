@@ -31,6 +31,8 @@ struct css_scope_map {
 	uint32_t n_entries;
 	uint32_t n_slots;	/**< A power of two, or 0 */
 	bool order_matters;
+	bool relative;		/**< There is a :has() */
+	bool relative_siblings;	/**< One that looks beside the element */
 };
 
 css_scope_map *css__scope_map_create(void)
@@ -156,7 +158,8 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 			case CSS_SELECTOR_PSEUDO_CLASS:
 				error = add_name(map, CSS_NAME_PSEUDO_CLASS,
 						detail->qname.name, scope);
-				if (counts_before(detail->qname.name))
+				if (counts_before(detail->qname.name) &&
+						scope != CSS_SCOPE_RELATIVE)
 					map->order_matters = true;
 				break;
 			case CSS_SELECTOR_ATTRIBUTE:
@@ -168,6 +171,16 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 			case CSS_SELECTOR_ATTRIBUTE_SUBSTRING:
 				error = add_name(map, CSS_NAME_ATTRIBUTE,
 						detail->qname.name, scope);
+				break;
+			case CSS_SELECTOR_HAS:
+				map->relative = true;
+				error = add_name(map, CSS_NAME_PSEUDO_CLASS,
+						detail->qname.name, scope);
+				for (i = 0; i < detail->value.list->n &&
+						error == CSS_OK; i++)
+					error = add_selector(map, detail->
+							value.list->selectors[i],
+							CSS_SCOPE_RELATIVE);
 				break;
 			case CSS_SELECTOR_LIST:
 				for (i = 0; i < detail->value.list->n &&
@@ -184,6 +197,16 @@ static css_error add_selector(css_scope_map *map, const css_selector *selector,
 			if (detail->next == 0)
 				break;
 			detail++;
+		}
+
+		/* All of these are asked of again from the element whose
+		 * :has() it is */
+		if (scope == CSS_SCOPE_RELATIVE) {
+			if (selector->data.comb == CSS_COMBINATOR_SIBLING ||
+					selector->data.comb ==
+					CSS_COMBINATOR_GENERIC_SIBLING)
+				map->relative_siblings = true;
+			continue;
 		}
 
 		/* What is left of "A + B > C": C is below B, so wherever the
@@ -252,6 +275,13 @@ uint32_t css__scope_map_find(const css_scope_map *map,
 	scope = find_slot(map, type, lower)->scope;
 	lwc_string_unref(lower);
 	return scope;
+}
+
+void css__scope_map_relative(const css_scope_map *map, bool *any,
+		bool *siblings)
+{
+	*any = map->relative;
+	*siblings = map->relative_siblings;
 }
 
 bool css__scope_map_order_matters(const css_scope_map *map)

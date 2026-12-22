@@ -46,7 +46,10 @@ typedef enum css_selector_type {
 	CSS_SELECTOR_ATTRIBUTE_PREFIX,
 	CSS_SELECTOR_ATTRIBUTE_SUFFIX,
 	CSS_SELECTOR_ATTRIBUTE_SUBSTRING,
-	CSS_SELECTOR_LIST	/**< :is(), :where(), or :not() if negated */
+	CSS_SELECTOR_LIST,	/**< :is(), :where(), or :not() if negated */
+	CSS_SELECTOR_HAS,	/**< :has(): the list's selectors begin with an
+				 * anchor, which stands for the element */
+	CSS_SELECTOR_ANCHOR
 } css_selector_type;
 
 typedef enum css_combinator {
@@ -64,12 +67,12 @@ typedef enum css_selector_detail_value_type {
 } css_selector_detail_value_type;
 
 /** Selectors of which one has to match (Selectors 4, 4.2 to 4.4) */
-typedef struct css_selector_list {
+struct css_selector_list {
 	uint32_t refcnt;
 	uint32_t specificity;		/**< What it adds to its selector's */
 	uint32_t n;			/**< May be 0: then nothing matches */
 	css_selector **selectors;
-} css_selector_list;
+};
 
 typedef union css_selector_detail_value {
 	lwc_string *string;		/**< Interned string, or NULL */
@@ -337,6 +340,13 @@ static inline const css_selector *css__sole_selector(
 	return detail->type == CSS_SELECTOR_LIST && detail->negate == 0 &&
 			detail->value.list->n == 1 ?
 			detail->value.list->selectors[0] : NULL;
+}
+
+/** Whether a selector is the anchor that those of :has() begin with */
+static inline bool css__is_anchor(const css_selector *selector)
+{
+	return selector != NULL && selector->data.next != 0 &&
+			(&selector->data)[1].type == CSS_SELECTOR_ANCHOR;
 }
 
 css_error css__stylesheet_selector_detail_init(css_stylesheet *sheet,
