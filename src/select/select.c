@@ -117,7 +117,7 @@ typedef struct css_select_rule_source {
 static css_error set_hint(css_select_state *state, css_hint *hint);
 static css_error set_initial(css_select_state *state,
 		uint32_t prop, css_pseudo_element pseudo,
-		void *parent);
+		bool is_root);
 
 static css_error select_from_sheet(css_select_ctx *ctx,
 		const css_stylesheet *sheet, css_origin origin,
@@ -1094,6 +1094,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	css_select_state state;
 	css_hint *hints = NULL;
 	void *parent = NULL;
+	bool is_root;
 	struct css_node_data *parent_data = NULL;
 	css_share_group *group = NULL;
 #ifdef CHECK_STYLE_SHARING
@@ -1108,6 +1109,15 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	error = handler->parent_node(pw, node, &parent);
 	if (error != CSS_OK)
 		return error;
+	is_root = parent == NULL;
+	if (is_root) {
+		/* Without a parent that selectors could see: it is the root,
+		 * or in a shadow root and inherits from the host (CSS
+		 * Scoping 3, 3.3.1) */
+		error = handler->node_is_root(pw, node, &is_root);
+		if (error != CSS_OK)
+			return error;
+	}
 
 	error = css_select__initialise_selection_state(
 			&state, node, parent, media, unit_ctx, handler, pw);
@@ -1303,10 +1313,10 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 		 * value. */
 		if (prop->explicit_default == FLAG_VALUE_INITIAL ||
 				prop->set == false ||
-				(parent == NULL &&
+				(is_root &&
 				prop->explicit_default == FLAG_VALUE_INHERIT)) {
 			error = set_initial(&state, i,
-					CSS_PSEUDO_ELEMENT_NONE, parent);
+					CSS_PSEUDO_ELEMENT_NONE, is_root);
 			if (error != CSS_OK)
 				goto cleanup;
 		}
@@ -1344,7 +1354,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 			 * to its initial value. */
 			if (prop->explicit_default == FLAG_VALUE_INITIAL ||
 					prop->set == false) {
-				error = set_initial(&state, i, j, parent);
+				error = set_initial(&state, i, j, is_root);
 				if (error != CSS_OK)
 					goto cleanup;
 			}
@@ -1355,7 +1365,7 @@ css_error css_select_style(css_select_ctx *ctx, void *node,
 	 * length values are absolute, display and float are correctly
 	 * computed, and the default border-{top,right,bottom,left}-color
 	 * is set to the computed value of color. */
-	if (parent == NULL) {
+	if (is_root) {
 		/* Only compute absolute values for the base element */
 		error = css__compute_absolute_values(NULL,
 				state.results->styles[CSS_PSEUDO_ELEMENT_NONE],
@@ -1828,7 +1838,7 @@ css_error set_hint(css_select_state *state, css_hint *hint)
 
 css_error set_initial(css_select_state *state,
 		uint32_t prop, css_pseudo_element pseudo,
-		void *parent)
+		bool is_root)
 {
 	css_error error;
 
@@ -1840,7 +1850,7 @@ css_error set_initial(css_select_state *state,
 	 */
 	if (state->props[prop][pseudo].explicit_default == FLAG_VALUE_INITIAL ||
 			prop_dispatch[prop].inherited == false ||
-			(pseudo == CSS_PSEUDO_ELEMENT_NONE && parent == NULL)) {
+			(pseudo == CSS_PSEUDO_ELEMENT_NONE && is_root)) {
 		error = prop_dispatch[prop].initial(state);
 		if (error != CSS_OK)
 			return error;
