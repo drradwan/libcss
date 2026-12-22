@@ -1257,7 +1257,9 @@ uint8_t css_computed_display(const css_computed_style *style,
 			position == CSS_POSITION_FIXED) /* 2. */ ||
 			css_computed_float(style) != CSS_FLOAT_NONE /* 3. */ ||
 			root /* 4. */) {
-		if (display == CSS_DISPLAY_INLINE_TABLE) {
+		if (root && display == CSS_DISPLAY_CONTENTS) {
+			return CSS_DISPLAY_BLOCK; /* Display 3, 2.8 */
+		} else if (display == CSS_DISPLAY_INLINE_TABLE) {
 			return CSS_DISPLAY_TABLE;
 		} else if (display == CSS_DISPLAY_INLINE_FLEX) {
 			return CSS_DISPLAY_FLEX;

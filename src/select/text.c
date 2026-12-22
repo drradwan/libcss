@@ -942,7 +942,7 @@ static const struct property {
 		"inline-block|table|inline-table|table-row-group|"
 		"table-header-group|table-footer-group|table-row|"
 		"table-column-group|table-column|table-cell|table-caption|"
-		"none|flex|inline-flex|grid|inline-grid"),
+		"none|flex|inline-flex|grid|inline-grid|contents"),
 	K(EMPTY_CELLS, "empty-cells", empty_cells, "show|hide"),
 	F(FILL_OPACITY, "fill-opacity", fill_opacity, "#"),
 	L(FLEX_BASIS, "flex-basis", flex_basis, "#|auto|content"),
