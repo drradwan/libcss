@@ -117,6 +117,12 @@ css_error css_select_strings_intern(css_select_strings *str)
 		return css_error_from_lwc_error(error);
 
 	error = lwc_intern_string(
+			"scope", SLEN("scope"),
+			&str->scope);
+	if (error != lwc_error_ok)
+		return css_error_from_lwc_error(error);
+
+	error = lwc_intern_string(
 			"empty", SLEN("empty"),
 			&str->empty);
 	if (error != lwc_error_ok)
@@ -247,6 +253,7 @@ void css_select_strings_unref(css_select_strings *str)
 	lwc_string_unref(str->only_child);
 	lwc_string_unref(str->only_of_type);
 	lwc_string_unref(str->root);
+	lwc_string_unref(str->scope);
 	lwc_string_unref(str->empty);
 	lwc_string_unref(str->target);
 	lwc_string_unref(str->lang);

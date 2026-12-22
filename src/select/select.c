@@ -2879,6 +2879,14 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 		} else if (detail->qname.name == ctx->str.root) {
 			*match = is_root;
 			noted = false;	/* a group is of one depth */
+		} else if (detail->qname.name == ctx->str.scope) {
+			/* a stylesheet's scoping root is the root */
+			if (state->handler->node_is_scope != NULL)
+				error = state->handler->node_is_scope(
+						state->pw, node, match);
+			else
+				*match = is_root;
+			noted = false;
 		} else if (detail->qname.name == ctx->str.empty) {
 			error = state->handler->node_is_empty(state->pw,
 					node, match);

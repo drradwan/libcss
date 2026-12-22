@@ -167,6 +167,12 @@ typedef struct css_select_handler {
 	 */
 	css_error (*get_libcss_node_data)(void *pw, void *node,
 			void **libcss_node_data);
+
+	/**
+	 * Whether a node is the scoping root (Selectors 4, 3.3, :scope).
+	 * NULL if that is the root of the document, as for stylesheets.
+	 */
+	css_error (*node_is_scope)(void *pw, void *node, bool *match);
 } css_select_handler;
 
 /**

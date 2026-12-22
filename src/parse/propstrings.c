@@ -80,6 +80,7 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("disabled"),
 	SMAP("checked"),
 	SMAP("not"),
+	SMAP("scope"),
 
 	SMAP("first-line"),
 	SMAP("first-letter"),

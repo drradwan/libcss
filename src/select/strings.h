@@ -29,6 +29,7 @@ typedef struct {
 	lwc_string *only_child;
 	lwc_string *only_of_type;
 	lwc_string *root;
+	lwc_string *scope;
 	lwc_string *empty;
 	lwc_string *target;
 	lwc_string *lang;
