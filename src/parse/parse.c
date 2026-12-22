@@ -528,7 +528,6 @@ css_error transition(css_parser *parser, parser_state to,
 
 	/* Clear the error flag */
 	parser->parseError = false;
-	parser->in_block = false;
 
 	return CSS_OK;
 }
@@ -553,7 +552,6 @@ css_error transitionNoRet(css_parser *parser, parser_state to)
 
 	/* Clear the error flag */
 	parser->parseError = false;
-	parser->in_block = false;
 
 	return CSS_OK;
 }

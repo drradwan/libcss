@@ -1053,6 +1053,7 @@ css_error handleEndAtRule(css_language *c, const parserutils_vector *vector)
 {
 	parserutils_error perror;
 	context_entry *entry;
+	css_rule *rule;
 
 	UNUSED(vector);
 
@@ -1061,6 +1062,21 @@ css_error handleEndAtRule(css_language *c, const parserutils_vector *vector)
 	entry = parserutils_stack_get_current(c->context);
 	if (entry == NULL || entry->type != CSS_PARSER_START_ATRULE)
 		return CSS_INVALID;
+
+	/* A layer without a name needs a block, and a block one layer (Cascade
+	 * 5, 6.4.4): only now is it known if there was one */
+	rule = entry->data;
+	if (rule != NULL && rule->type == CSS_RULE_MEDIA &&
+			((css_rule_media *) rule)->n_names > 0) {
+		const css_rule_media *layer = (css_rule_media *) rule;
+
+		if (layer->block ? layer->n_names > 1 :
+				lwc_string_data(layer->names[layer->n_names -
+				1])[0] == '\1') {
+			css__stylesheet_remove_rule(c->sheet, rule);
+			css__stylesheet_rule_destroy(c->sheet, rule);
+		}
+	}
 
 	perror = parserutils_stack_pop(c->context, NULL);
 	if (perror != PARSERUTILS_OK) {
