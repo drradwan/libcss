@@ -10,7 +10,7 @@
  *
  * Gradients are kept where an address would be, as text in one form, which is
  * what a computed value looks like too: "linear-gradient(90deg, rgb(1, 2, 3)
- * 0%, transparent 50px)". An address may be the last, below them. The client
+ * 0%, transparent 50px)". An address may be among them, as url("..."). The client
  * knows them by css_is_gradient().
  */
 
@@ -306,6 +306,16 @@ static css_error take_address(css_language *c, const css_token *token,
 			token->idata, uri);
 }
 
+/** Add a list to another, with a comma if there is one before it */
+static css_error join(parserutils_buffer *list, const void *data, size_t len)
+{
+	css_error error = CSS_OK;
+
+	if (len > 0 && list->length > 0)
+		error = add_text(list, ", ");
+	return error != CSS_OK || len == 0 ? error : add_bytes(list, data, len);
+}
+
 /* Documented in properties.h */
 css_error css__parse_background_image(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
@@ -314,7 +324,8 @@ css_error css__parse_background_image(css_language *c,
 	static const enum css_properties_e property = CSS_PROP_BACKGROUND_IMAGE;
 	const int32_t orig = *ctx;
 	const css_token *token = parserutils_vector_peek(vector, *ctx);
-	parserutils_buffer *list = NULL;
+	/* the gradients before the address and those behind it */
+	parserutils_buffer *above = NULL, *below = NULL;
 	lwc_string *uri = NULL;
 	css_error error;
 	int32_t next;
@@ -329,23 +340,25 @@ css_error css__parse_background_image(css_language *c,
 	if (token == NULL || (token->type != CSS_TOKEN_URI &&
 			token->type != CSS_TOKEN_FUNCTION))
 		return CSS_INVALID;
-	if (parserutils_buffer_create(&list) != PARSERUTILS_OK)
-		return CSS_NOMEM;
+	if (parserutils_buffer_create(&above) != PARSERUTILS_OK ||
+			parserutils_buffer_create(&below) != PARSERUTILS_OK) {
+		error = CSS_NOMEM;
+		goto done;
+	}
 
-	/** \todo one address is shown, the last; so are gradients, only if they
-	 * are all before it */
+	/** \todo of several addresses only the last is shown */
 	for (;;) {
-		token = parserutils_vector_peek(vector, *ctx);
-		if (token != NULL && token->type == CSS_TOKEN_URI) {
+		if (token->type == CSS_TOKEN_URI) {
 			parserutils_vector_iterate(vector, ctx);
-			error = take_address(c, token, &uri);
+			error = join(above, below->data, below->length);
+			below->length = 0;
+			if (error == CSS_OK)
+				error = take_address(c, token, &uri);
 		} else {
-			if (uri != NULL)
-				list->length = 0;
-			else if (list->length > 0)
-				error = add_text(list, ", ");
-			else
-				error = CSS_OK;
+			parserutils_buffer *list = uri != NULL ? below : above;
+
+			error = list->length > 0 ? add_text(list, ", ") :
+					CSS_OK;
 			if (error == CSS_OK)
 				error = take_gradient(c, vector, ctx, list);
 		}
@@ -366,24 +379,30 @@ css_error css__parse_background_image(css_language *c,
 		*ctx = next;
 	}
 
-	if (list->length > 0 && uri != NULL) {
-		error = add_text(list, ", url(");
-		if (error == CSS_OK)
-			error = add_bytes(list, lwc_string_data(uri),
-					lwc_string_length(uri));
-		if (error == CSS_OK)
-			error = add_text(list, ")");
-	}
-	if (error == CSS_OK && list->length > 0)
-		error = add_buffer(result, property, list);
-	else if (error == CSS_OK) {
+	if (above->length == 0 && below->length == 0) {
 		error = add_value(result, property, uri);
 		uri = NULL;
+		goto done;
 	}
+	if (uri != NULL) {
+		error = join(above, "url(\"", 5);
+		if (error == CSS_OK)
+			error = add_bytes(above, lwc_string_data(uri),
+					lwc_string_length(uri));
+		if (error == CSS_OK)
+			error = add_text(above, "\")");
+		if (error == CSS_OK)
+			error = join(above, below->data, below->length);
+	}
+	if (error == CSS_OK)
+		error = add_buffer(result, property, above);
 done:
 	if (uri != NULL)
 		lwc_string_unref(uri);
-	parserutils_buffer_destroy(list);
+	if (above != NULL)
+		parserutils_buffer_destroy(above);
+	if (below != NULL)
+		parserutils_buffer_destroy(below);
 	if (error != CSS_OK)
 		*ctx = orig;
 	return error;

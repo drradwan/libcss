@@ -648,11 +648,10 @@ uint8_t css_computed_fill(
 		const css_computed_style *style,
 		css_color *color);
 /**
- * Whether a background image is gradients, and no address
+ * Whether a background image is a list with gradients, not one address
  *
  * As in "linear-gradient(90deg, rgb(1, 2, 3) 0%, currentcolor 50px)", with
- * angles in deg; an address below them is the last of the list, as url(...),
- * without quotes.
+ * angles in deg; an address may be among them, as url("...").
  */
 bool css_is_gradient(const lwc_string *image);
 

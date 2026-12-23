@@ -403,7 +403,8 @@ static void write_font_family(textbuf *b, const css_computed_style *style,
 /* exported function documented in libcss/computed.h */
 bool css_is_gradient(const lwc_string *image)
 {
-	static const char *const names[] = { "linear-gradient(",
+	/* an address that is alone has no such name */
+	static const char *const names[] = { "url(\"", "linear-gradient(",
 			"repeating-linear-gradient(", "radial-gradient(",
 			"repeating-radial-gradient(" };
 	size_t i;
