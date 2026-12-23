@@ -246,6 +246,15 @@ typedef struct css_select_handler {
 	css_error (*node_container)(void *pw, void *node, bool itself,
 			lwc_string *name, uint32_t axes, bool *found,
 			css_container *container);
+
+	/**
+	 * Whether no element, or none of the same name, comes after a node in
+	 * its parent. A client that selects styles again when siblings change
+	 * is told by this that the rule does not care how many do. NULL to
+	 * have node_count_siblings asked.
+	 */
+	css_error (*node_is_last)(void *pw, void *node, bool same_name,
+			bool *match);
 } css_select_handler;
 
 /**

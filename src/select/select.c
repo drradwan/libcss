@@ -3193,6 +3193,23 @@ css_error css_select_has(css_select_ctx *ctx, void *node,
 	return match_has(ctx, node, list, &state, match);
 }
 
+/** Whether no sibling, or none of the same name, comes after a node */
+static css_error is_last(css_select_state *state, void *node, bool same_name,
+		bool *match)
+{
+	int32_t num_after = 0;
+	css_error error;
+
+	if (state->handler->node_is_last != NULL)
+		return state->handler->node_is_last(state->pw, node, same_name,
+				match);
+	error = state->handler->node_count_siblings(state->pw, node, same_name,
+			true, &num_after);
+	if (error == CSS_OK)
+		*match = (num_after == 0);
+	return error;
+}
+
 css_error match_detail(css_select_ctx *ctx, void *node,
 		const css_selector_detail *detail, css_select_state *state,
 		bool *match, css_pseudo_element *pseudo_element)
@@ -3284,12 +3301,7 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 			}
 		} else if (is_root == false &&
 				detail->qname.name == ctx->str.last_child) {
-			int32_t num_after = 0;
-
-			error = state->handler->node_count_siblings(state->pw,
-					node, false, true, &num_after);
-			if (error == CSS_OK)
-				*match = (num_after == 0);
+			error = is_last(state, node, false, match);
 		} else if (is_root == false &&
 				detail->qname.name == ctx->str.first_of_type) {
 			int32_t num_before = 0;
@@ -3300,40 +3312,29 @@ css_error match_detail(css_select_ctx *ctx, void *node,
 				*match = (num_before == 0);
 		} else if (is_root == false &&
 				detail->qname.name == ctx->str.last_of_type) {
-			int32_t num_after = 0;
-
-			error = state->handler->node_count_siblings(state->pw,
-					node, true, true, &num_after);
-			if (error == CSS_OK)
-				*match = (num_after == 0);
+			error = is_last(state, node, true, match);
 		} else if (is_root == false &&
 				detail->qname.name == ctx->str.only_child) {
-			int32_t num_before = 0, num_after = 0;
+			int32_t num_before = 0;
 
+			/* both are asked, so that the client knows of both */
 			error = state->handler->node_count_siblings(state->pw,
 					node, false, false, &num_before);
-			if (error == CSS_OK) {
-				error = state->handler->node_count_siblings(
-						state->pw, node, false, true,
-						&num_after);
-				if (error == CSS_OK)
-					*match = (num_before == 0) &&
-							(num_after == 0);
-			}
+			if (error == CSS_OK)
+				error = is_last(state, node, false, match);
+			if (error == CSS_OK && num_before != 0)
+				*match = false;
 		} else if (is_root == false &&
 				detail->qname.name == ctx->str.only_of_type) {
-			int32_t num_before = 0, num_after = 0;
+			int32_t num_before = 0;
 
+			/* both are asked, so that the client knows of both */
 			error = state->handler->node_count_siblings(state->pw,
 					node, true, false, &num_before);
-			if (error == CSS_OK) {
-				error = state->handler->node_count_siblings(
-						state->pw, node, true, true,
-						&num_after);
-				if (error == CSS_OK)
-					*match = (num_before == 0) &&
-							(num_after == 0);
-			}
+			if (error == CSS_OK)
+				error = is_last(state, node, true, match);
+			if (error == CSS_OK && num_before != 0)
+				*match = false;
 		} else if (detail->qname.name == ctx->str.root) {
 			*match = is_root;
 			noted = false;	/* a group is of one depth */
