@@ -87,21 +87,23 @@ static css_error parse_corner(css_language *c,
 		css_style *result, enum css_properties_e property)
 {
 	const int32_t orig = *ctx;
-	parserutils_buffer *list;
+	parserutils_buffer *list[2];
 	css_error error;
 
 	if (all_flags(c, vector, ctx, result, &property, 1, &error))
 		return error;
-	error = create(&list, 1);
+	error = create(list, 2);
 	if (error == CSS_OK)
-		error = take_radius(c, vector, ctx, list);
-	if (error == CSS_OK && at_end(vector, *ctx))
-		error = add_bytes(list, list->data, list->length);
+		error = take_radius(c, vector, ctx, list[0]);
+	if (error == CSS_OK && at_end(vector, *ctx) == false)
+		error = take_radius(c, vector, ctx, list[1]);
 	else if (error == CSS_OK)
-		error = take_radius(c, vector, ctx, list);
+		error = add_bytes(list[1], list[0]->data, list[0]->length);
 	if (error == CSS_OK)
-		error = add_buffer(result, property, list);
-	destroy(&list, 1);
+		error = add_bytes(list[0], list[1]->data, list[1]->length);
+	if (error == CSS_OK)
+		error = add_buffer(result, property, list[0]);
+	destroy(list, 2);
 	if (error != CSS_OK)
 		*ctx = orig;
 	return error;
