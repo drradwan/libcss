@@ -235,6 +235,18 @@ css_error css__calculate(css_calculator *calc, const css_unit_ctx *unit_ctx,
 			CALC_PUSH(UNIT_CALC_NUMBER, v);
 			break;
 		}
+		case CALC_MIN:
+		case CALC_MAX: {
+			unit u_left, u_right;
+			css_fixed v_left, v_right;
+			CALC_POP(u_right, v_right);
+			CALC_POP(u_left, v_left);
+			if (u_left != u_right)
+				return CSS_INVALID;
+			CALC_PUSH(u_left, (v_left < v_right) ==
+					(op == CALC_MIN) ? v_left : v_right);
+			break;
+		}
 		case CALC_ADD: /* fallthrough */
 		case CALC_SUBTRACT: {
 			unit u_left, u_right;

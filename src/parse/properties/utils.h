@@ -253,6 +253,12 @@ css_error css__parse_calc(css_language *c,
 		css_code_t OPV,
 		uint32_t unit);
 
+/** Whether a token begins calc(), min(), max() or clamp() */
+bool css__is_calc(const css_token *token);
+
+/** The nearest to a calculated length that a property takes */
+css_fixed css__calc_in_range(enum css_properties_e property, css_fixed length);
+
 /**
  * Parse the rest of a calc() behind its name
  *

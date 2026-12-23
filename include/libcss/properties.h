@@ -1047,7 +1047,10 @@ enum css_widows_e {
 enum css_width_e {
 	CSS_WIDTH_INHERIT			= 0x0,
 	CSS_WIDTH_SET				= 0x1,
-	CSS_WIDTH_AUTO				= 0x2
+	CSS_WIDTH_AUTO				= 0x2,
+	CSS_WIDTH_FIT_CONTENT			= 0x3,
+	CSS_WIDTH_MAX_CONTENT			= 0x4,
+	CSS_WIDTH_MIN_CONTENT			= 0x5
 };
 
 enum css_word_spacing_e {

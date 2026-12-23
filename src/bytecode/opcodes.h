@@ -987,7 +987,10 @@ enum op_width {
 	WIDTH_CALC			= VALUE_IS_CALC,
 	WIDTH_SET			= 0x0080,
 
-	WIDTH_AUTO			= 0x0000
+	WIDTH_AUTO			= 0x0000,
+	WIDTH_FIT_CONTENT		= 0x0001,
+	WIDTH_MAX_CONTENT		= 0x0002,
+	WIDTH_MIN_CONTENT		= 0x0003
 };
 
 enum op_word_spacing {

@@ -60,9 +60,11 @@ css_error css__cascade_font_size(uint32_t opv, css_style *style,
 			value = CSS_FONT_SIZE_SMALLER;
 			break;
 		case FONT_SIZE_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &size) == false)
+				return CSS_OK;
+			value = CSS_FONT_SIZE_DIMENSION;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;

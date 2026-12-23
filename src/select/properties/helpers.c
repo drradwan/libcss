@@ -14,7 +14,53 @@
 #include "select/propset.h"
 #include "utils/utils.h"
 
+#include "parse/properties/utils.h"
+#include "select/calc.h"
 #include "select/properties/helpers.h"
+
+/* Useful doc in helpers.h */
+bool css__calc_to_px(uint32_t opv, css_style *style, css_select_state *state,
+		css_fixed *length)
+{
+	const css_code_t *code;
+	lwc_string *expr = NULL;
+	css_unit unit = CSS_UNIT_PX;
+	uint32_t snum;
+
+	advance_bytecode(style, sizeof(uint32_t));	/* the kind of unit */
+	snum = *((uint32_t *) style->bytecode);
+	advance_bytecode(style, sizeof(snum));
+	if (css__stylesheet_string_get(style->sheet, snum, &expr) != CSS_OK ||
+			expr == NULL)
+		return false;
+
+	code = (const css_code_t *) (const void *) lwc_string_data(expr);
+	while (*code != CALC_FINISH) {
+		css_code_t op = *code++;
+
+		if (op == CALC_PUSH_NUMBER) {
+			code++;
+		} else if (op == CALC_PUSH_VALUE) {
+			code++;
+			switch (*code++) {
+			case UNIT_PCT:
+			case UNIT_EM:
+			case UNIT_EX:
+			case UNIT_CH:
+			case UNIT_LH:
+				return false;
+			default:
+				break;
+			}
+		}
+	}
+	if (css_calculator_calculate(state->computed->calc, state->unit_ctx,
+			-1, expr, state->computed, &unit, length) != CSS_OK ||
+			unit != CSS_UNIT_PX)
+		return false;
+	*length = css__calc_in_range(getOpcode(opv), *length);
+	return true;
+}
 
 /******************************************************************************
  * Utilities below here							      *
@@ -166,9 +212,12 @@ css_error css__cascade_border_width(uint32_t opv, css_style *style,
 			value = CSS_BORDER_WIDTH_THICK;
 			break;
 		case BORDER_WIDTH_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_BORDER_WIDTH_WIDTH;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;
@@ -207,9 +256,12 @@ css_error css__cascade_length_auto(uint32_t opv, css_style *style,
 			value = CSS_BOTTOM_AUTO;
 			break;
 		case BOTTOM_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_BOTTOM_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;
@@ -247,6 +299,15 @@ css_error css__cascade_length_auto_calc(uint32_t opv, css_style *style,
 			break;
 		case BOTTOM_AUTO:
 			value = CSS_BOTTOM_AUTO;
+			break;
+		case WIDTH_FIT_CONTENT:
+			value = CSS_WIDTH_FIT_CONTENT;
+			break;
+		case WIDTH_MAX_CONTENT:
+			value = CSS_WIDTH_MAX_CONTENT;
+			break;
+		case WIDTH_MIN_CONTENT:
+			value = CSS_WIDTH_MIN_CONTENT;
 			break;
 		case BOTTOM_CALC:
 			value = CSS_BOTTOM_SET;
@@ -292,9 +353,12 @@ css_error css__cascade_length_normal(uint32_t opv, css_style *style,
 			value = CSS_LETTER_SPACING_NORMAL;
 			break;
 		case LETTER_SPACING_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_LETTER_SPACING_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;
@@ -342,9 +406,12 @@ css_error css__cascade_gap(uint32_t opv, css_style *style,
 			value = CSS_COLUMN_GAP_THICK;
 			break;
 		case COLUMN_GAP_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_COLUMN_GAP_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;
@@ -383,9 +450,12 @@ css_error css__cascade_length_none(uint32_t opv, css_style *style,
 			value = CSS_MAX_HEIGHT_NONE;
 			break;
 		case MAX_HEIGHT_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_MAX_HEIGHT_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;
@@ -421,9 +491,12 @@ css_error css__cascade_length(uint32_t opv, css_style *style,
 			advance_bytecode(style, sizeof(unit));
 			break;
 		case MIN_HEIGHT_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) ==
+					false)
+				return CSS_OK;
+			value = CSS_MIN_HEIGHT_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;

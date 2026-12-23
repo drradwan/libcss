@@ -37,9 +37,11 @@ css_error css__cascade_flex_basis(uint32_t opv, css_style *style,
 			advance_bytecode(style, sizeof(unit));
 			break;
 		case FLEX_BASIS_CALC:
-			advance_bytecode(style, sizeof(unit));
-			advance_bytecode(style, sizeof(unit)); // TODO
-			return CSS_OK;
+			if (css__calc_to_px(opv, style, state, &length) == false)
+				return CSS_OK;
+			value = CSS_FLEX_BASIS_SET;
+			unit = UNIT_PX;
+			break;
 		default:
 			assert(0 && "Invalid value");
 			break;

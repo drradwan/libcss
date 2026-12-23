@@ -647,6 +647,15 @@ uint8_t css_computed_grid_auto_rows(
 uint8_t css_computed_fill(
 		const css_computed_style *style,
 		css_color *color);
+/**
+ * Whether a background image is gradients, and no address
+ *
+ * As in "linear-gradient(90deg, rgb(1, 2, 3) 0%, currentcolor 50px)", with
+ * angles in deg; an address below them is the last of the list, as url(...),
+ * without quotes.
+ */
+bool css_is_gradient(const lwc_string *image);
+
 uint8_t css_computed_pointer_events(
 		const css_computed_style *style);
 

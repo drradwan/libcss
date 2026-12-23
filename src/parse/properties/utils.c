@@ -1801,7 +1801,9 @@ cleanup:
  * <calc-product> = <calc-value> [ '*' <calc-value> | '/' <number> ]*
  *
  * where
- * <calc-value> = <number> | <dimension> | <percentage> | ( <calc-sum> )
+ * <calc-value> = <number> | <dimension> | <percentage> | ( <calc-sum> ) |
+ *                calc( <calc-sum> ) | min( <calc-sum># ) | max( <calc-sum># ) |
+ *                clamp( <calc-sum>#{3} )
  *
  *
  * Once a calc() expression is parsed, it generates into the bytecode as
@@ -1814,7 +1816,7 @@ cleanup:
  *   - takes a css_fixed and pushes it onto the operand stack
  * * CALC_PUSH_VALUE (V)
  *   - takes a css_fixed and a unit, and pushes them
- * * CALC_{ADD,SUBTRACT,MULTIPLY,DIVIDE} (+ - * /)
+ * * CALC_{ADD,SUBTRACT,MULTIPLY,DIVIDE,MIN,MAX} (+ - * / m M)
  *   - pop two values, perform the operation, push the result
  * * CALC_FINISH (=)
  *   - pop the top value from the stack and return it.
@@ -1832,6 +1834,11 @@ cleanup:
 
 static css_error
 css__parse_calc_sum(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int *ctx,
+		parserutils_buffer *result);
+
+static css_error css__parse_calc_function(css_language *c,
 		enum css_properties_e property,
 		const parserutils_vector *vector, int *ctx,
 		parserutils_buffer *result);
@@ -1867,6 +1874,81 @@ css__parse_calc_number(
 	);
 }
 
+static css_error add_calc_op(parserutils_buffer *result, css_code_t op)
+{
+	return css_error_from_parserutils_error(parserutils_buffer_append(
+			result, (const uint8_t *) &op, sizeof(op)));
+}
+
+/** Whether a function is one whose value is calculated */
+static enum { NO_CALC, IS_CALC, IS_MIN, IS_MAX, IS_CLAMP }
+which_calc(const css_token *token)
+{
+	static const char *const name[] = { "calc", "min", "max", "clamp" };
+	const char *data;
+	size_t i, len, k;
+
+	if (token == NULL || token->type != CSS_TOKEN_FUNCTION)
+		return NO_CALC;
+	data = lwc_string_data(token->idata);
+	len = lwc_string_length(token->idata);
+	for (i = 0; i < sizeof(name) / sizeof(name[0]); i++) {
+		for (k = 0; k < len && name[i][k] != '\0' &&
+				(data[k] | 0x20) == name[i][k]; k++)
+			;
+		if (k == len && name[i][k] == '\0')
+			return IS_CALC + i;
+	}
+	return NO_CALC;
+}
+
+/* Documented in utils.h */
+bool css__is_calc(const css_token *token)
+{
+	return which_calc(token) != NO_CALC;
+}
+
+/** One of the functions, with its name and the bracket that closes it */
+static css_error css__parse_calc_function(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int *ctx,
+		parserutils_buffer *result)
+{
+	const int which = which_calc(parserutils_vector_iterate(vector, ctx));
+	unsigned int n = 0;
+	const css_token *token;
+	css_error error;
+
+	if (which == NO_CALC)
+		return CSS_INVALID;
+	do {
+		consumeWhitespace(vector, ctx);
+		if (parserutils_vector_peek(vector, *ctx) == NULL)
+			return CSS_INVALID;
+		error = css__parse_calc_sum(c, property, vector, ctx, result);
+		if (error != CSS_OK)
+			return error;
+		if (n++ > 0 && which != IS_CLAMP) {
+			error = add_calc_op(result, which == IS_MIN ?
+					CALC_MIN : CALC_MAX);
+			if (error != CSS_OK)
+				return error;
+		}
+		consumeWhitespace(vector, ctx);
+		token = parserutils_vector_iterate(vector, ctx);
+	} while (tokenIsChar(token, ','));
+	if (tokenIsChar(token, ')') == false || (which == IS_CALC && n != 1) ||
+			(which == IS_CLAMP && n != 3))
+		return CSS_INVALID;
+	if (which == IS_CLAMP) {
+		/* the least goes before the most */
+		error = add_calc_op(result, CALC_MIN);
+		if (error == CSS_OK)
+			error = add_calc_op(result, CALC_MAX);
+	}
+	return error;
+}
+
 static css_error
 css__parse_calc_value(css_language *c,
 		enum css_properties_e property,
@@ -1883,7 +1965,12 @@ css__parse_calc_value(css_language *c,
 		return CSS_INVALID;
 	}
 
-	if (tokenIsChar(token, '(')) {
+	if (token->type == CSS_TOKEN_FUNCTION) {
+		error = css__parse_calc_function(c, property, vector, ctx,
+				result);
+		if (error != CSS_OK)
+			return error;
+	} else if (tokenIsChar(token, '(')) {
 		parserutils_vector_iterate(vector, ctx);
 		consumeWhitespace(vector, ctx);
 		error = css__parse_calc_sum(c, property, vector, ctx, result);
@@ -1972,6 +2059,7 @@ css__parse_calc_product(css_language *c,
 			break;
 		} else if (
 				tokenIsChar(token, ')') ||
+				tokenIsChar(token, ',') ||
 				tokenIsChar(token, '+') ||
 				tokenIsChar(token, '-'))
 			break;
@@ -2031,7 +2119,7 @@ css__parse_calc_sum(css_language *c,
 		if (token == NULL) {
 			error = CSS_INVALID;
 			break;
-		} else if (tokenIsChar(token, ')'))
+		} else if (tokenIsChar(token, ')') || tokenIsChar(token, ','))
 			break;
 		else if (tokenIsChar(token, '+'))
 			operator = CALC_ADD;
@@ -2084,6 +2172,36 @@ css_error css__parse_calc_words(css_language *c,
 /** What a property whose value is a length or calc() has for a length */
 #define VALUE_IS_SET 0x0080
 
+/* Documented in utils.h */
+css_fixed css__calc_in_range(enum css_properties_e property, css_fixed length)
+{
+	switch (property) {
+	case CSS_PROP_TOP: case CSS_PROP_RIGHT:
+	case CSS_PROP_BOTTOM: case CSS_PROP_LEFT:
+	case CSS_PROP_MARGIN_TOP: case CSS_PROP_MARGIN_RIGHT:
+	case CSS_PROP_MARGIN_BOTTOM: case CSS_PROP_MARGIN_LEFT:
+	case CSS_PROP_LETTER_SPACING: case CSS_PROP_WORD_SPACING:
+	case CSS_PROP_TEXT_INDENT: case CSS_PROP_VERTICAL_ALIGN:
+		break;
+	case CSS_PROP_ORDER: case CSS_PROP_Z_INDEX:
+	case CSS_PROP_COLUMN_COUNT:
+	case CSS_PROP_ORPHANS: case CSS_PROP_WIDOWS:
+		/* Integers: the nearest (Values 4, 10.7.1) */
+		length = css_int_to_fixed(FIXTOINT(css_add_fixed(length,
+				F_0_5)));
+		if (property == CSS_PROP_ORDER || property == CSS_PROP_Z_INDEX)
+			break;
+		if (length < F_1)
+			length = F_1;
+		break;
+	default:
+		if (length < 0)
+			length = 0;
+		break;
+	}
+	return length;
+}
+
 /**
  * Work out an expression that has only one unit, as in calc(1280px - 32px)
  *
@@ -2126,6 +2244,14 @@ static bool fold_calc(const parserutils_buffer *expr,
 			return false;
 		n--;
 		switch (op) {
+		case CALC_MIN:
+		case CALC_MAX:
+			if (stack[n].is_number != stack[n - 1].is_number)
+				return false;
+			if ((stack[n].value < stack[n - 1].value) ==
+					(op == CALC_MIN))
+				stack[n - 1].value = stack[n].value;
+			break;
 		case CALC_ADD:
 		case CALC_SUBTRACT:
 			if (stack[n].is_number != stack[n - 1].is_number)
@@ -2160,31 +2286,7 @@ static bool fold_calc(const parserutils_buffer *expr,
 	if (stack[0].is_number)
 		*unit = UNIT_CALC_NUMBER;
 
-	/* A result out of range is the nearest in it */
-	switch (property) {
-	case CSS_PROP_TOP: case CSS_PROP_RIGHT:
-	case CSS_PROP_BOTTOM: case CSS_PROP_LEFT:
-	case CSS_PROP_MARGIN_TOP: case CSS_PROP_MARGIN_RIGHT:
-	case CSS_PROP_MARGIN_BOTTOM: case CSS_PROP_MARGIN_LEFT:
-	case CSS_PROP_LETTER_SPACING: case CSS_PROP_WORD_SPACING:
-	case CSS_PROP_TEXT_INDENT: case CSS_PROP_VERTICAL_ALIGN:
-		break;
-	case CSS_PROP_ORDER: case CSS_PROP_Z_INDEX:
-	case CSS_PROP_COLUMN_COUNT:
-	case CSS_PROP_ORPHANS: case CSS_PROP_WIDOWS:
-		/* Integers: the nearest (Values 4, 10.7.1) */
-		*length = css_int_to_fixed(FIXTOINT(css_add_fixed(*length,
-				F_0_5)));
-		if (property == CSS_PROP_ORDER || property == CSS_PROP_Z_INDEX)
-			break;
-		if (*length < F_1)
-			*length = F_1;
-		break;
-	default:
-		if (*length < 0)
-			*length = 0;
-		break;
-	}
+	*length = css__calc_in_range(property, *length);
 	return true;
 }
 
@@ -2232,17 +2334,11 @@ css_error css__parse_calc(css_language *c,
 	if (error != CSS_OK)
 		goto cleanup;
 
-	error = css__parse_calc_sum(c, property, vector, ctx, calc_buffer);
+	/* the name of the function is read already */
+	*ctx = orig_ctx - 1;
+	error = css__parse_calc_function(c, property, vector, ctx, calc_buffer);
 	if (error != CSS_OK)
 		goto cleanup;
-
-	consumeWhitespace(vector, ctx);
-	token = parserutils_vector_peek(vector, *ctx);
-	if (!tokenIsChar(token, ')')) {
-		/* If we don't get a close-paren, give up now */
-		error = CSS_INVALID;
-		goto cleanup;
-	}
 
 	if (fold_calc(calc_buffer, property, unit, &folded, &folded_unit)) {
 		const bool number = folded_unit == UNIT_CALC_NUMBER;
@@ -2254,7 +2350,6 @@ css_error css__parse_calc(css_language *c,
 					LINE_HEIGHT_DIMENSION;
 		else if (property == CSS_PROP_VOLUME)
 			value = number ? VOLUME_NUMBER : VOLUME_DIMENSION;
-		parserutils_vector_iterate(vector, ctx);
 		error = css__stylesheet_style_appendOPV(result, property, 0,
 				value);
 		if (error == CSS_OK)
@@ -2271,9 +2366,6 @@ css_error css__parse_calc(css_language *c,
 	);
 	if (error != CSS_OK)
 		goto cleanup;
-
-	/* Swallow that close paren */
-	parserutils_vector_iterate(vector, ctx);
 
 	/* Create the lwc string representing the calculation and store it in */
 	error = css_error_from_lwc_error(

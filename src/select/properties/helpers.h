@@ -16,6 +16,18 @@ uint32_t generic_destroy_uri(void *bytecode);
 uint32_t generic_destroy_length(void *bytecode);
 uint32_t generic_destroy_number(void *bytecode);
 
+/**
+ * Work out a calc() that needs no more than what is known when styles are
+ * selected: no percentages, nor units of the element's own font
+ *
+ * \todo those that have them are dropped, but for width
+ *
+ * \param style   The bytecode is behind the opcode, and then behind the calc()
+ * \param length  Updated with it, in px
+ */
+bool css__calc_to_px(uint32_t opv, css_style *style, css_select_state *state,
+		css_fixed *length);
+
 css_error css__cascade_bg_border_color(uint32_t opv, css_style *style,
 		css_select_state *state,
 		css_error (*fun)(css_computed_style *, uint8_t, css_color));

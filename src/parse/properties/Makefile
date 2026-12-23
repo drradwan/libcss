@@ -33,6 +33,7 @@ DIR_SOURCES :=				\
 	aspect_ratio.c			\
 	azimuth.c			\
 	background.c			\
+	background_image.c		\
 	background_position.c		\
 	background_size.c		\
 	border.c			\

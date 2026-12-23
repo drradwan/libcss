@@ -246,13 +246,17 @@ void css__calc_text(textbuf *b, const css_computed_style *style,
 			depth++;
 		} else if (depth >= 2) {
 			textbuf joined = { NULL, 0, 0, false };
+			const bool compares = op == CALC_MIN || op == CALC_MAX;
 			const char sign[] = { ' ', (char) op, ' ', '\0' };
-			bool outer = code[1] == CALC_FINISH;
+			bool outer = code[1] == CALC_FINISH && !compares;
 
-			if (outer == false)
+			if (compares)
+				css__text_str(&joined, op == CALC_MIN ? "min(" :
+						"max(");
+			else if (outer == false)
 				css__text_str(&joined, "(");
 			css__text_str(&joined, stack[depth - 2].text);
-			css__text_str(&joined, sign);
+			css__text_str(&joined, compares ? ", " : sign);
 			css__text_str(&joined, stack[depth - 1].text);
 			if (outer == false)
 				css__text_str(&joined, ")");
@@ -396,6 +400,22 @@ static void write_font_family(textbuf *b, const css_computed_style *style,
 	}
 }
 
+/* exported function documented in libcss/computed.h */
+bool css_is_gradient(const lwc_string *image)
+{
+	static const char *const names[] = { "linear-gradient(",
+			"repeating-linear-gradient(", "radial-gradient(",
+			"repeating-radial-gradient(" };
+	size_t i;
+
+	for (i = 0; image != NULL && i < N(names); i++)
+		if (lwc_string_length(image) > strlen(names[i]) &&
+				memcmp(lwc_string_data(image), names[i],
+				strlen(names[i])) == 0)
+			return true;
+	return false;
+}
+
 static void write_image(textbuf *b, uint8_t set, lwc_string *url)
 {
 	if (set == 0)
@@ -413,7 +433,10 @@ static void write_background_image(textbuf *b, const css_computed_style *style,
 	uint8_t set = get_background_image(style, &url);
 
 	UNUSED(unit_ctx);
-	write_image(b, set, url);
+	if (set == CSS_BACKGROUND_IMAGE_IMAGE && css_is_gradient(url))
+		css__text_add(b, lwc_string_data(url), lwc_string_length(url));
+	else
+		write_image(b, set, url);
 }
 
 static void write_list_style_image(textbuf *b, const css_computed_style *style,
@@ -1121,7 +1144,8 @@ static const struct property {
 	K(WHITE_SPACE, "white-space", white_space,
 		"normal|pre|nowrap|pre-wrap|pre-line"),
 	F(WIDOWS, "widows", widows, "#"),
-	L(WIDTH, "width", width, "#|auto"),
+	L(WIDTH, "width", width,
+		"#|auto|fit-content|max-content|min-content"),
 	L(WORD_SPACING, "word-spacing", word_spacing, "#|normal"),
 	K(WRITING_MODE, "writing-mode", writing_mode,
 		"horizontal-tb|vertical-rl|vertical-lr"),
