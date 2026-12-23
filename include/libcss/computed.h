@@ -647,6 +647,9 @@ uint8_t css_computed_grid_auto_rows(
 uint8_t css_computed_fill(
 		const css_computed_style *style,
 		css_color *color);
+uint8_t css_computed_pointer_events(
+		const css_computed_style *style);
+
 uint8_t css_computed_stroke(
 		const css_computed_style *style,
 		css_color *color);

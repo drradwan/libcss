@@ -154,6 +154,7 @@ style = {
         'CSS_COLUMN_GAP_SET', 'CSS_COLUMN_GAP_NORMAL'),
     ('fill', 2, 'color', None, 'CSS_PAINT_COLOR'),
     ('stroke', 2, 'color', None, 'CSS_PAINT_NONE'),
+    ('pointer_events', 2, None, None, 'CSS_POINTER_EVENTS_AUTO'),
     ('column_rule_color', 2, 'color', None,
         'CSS_COLUMN_RULE_COLOR_CURRENT_COLOR'),
     ('column_rule_style', 4, None, None, 'CSS_COLUMN_RULE_STYLE_NONE'),

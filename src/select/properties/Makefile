@@ -70,6 +70,7 @@ justify_items.c \
 justify_self.c \
 container_type.c \
 paint.c \
+pointer_events.c \
 grid.c \
 left.c \
 letter_spacing.c \

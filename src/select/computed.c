@@ -1473,6 +1473,11 @@ uint8_t css_computed_fill(const css_computed_style *style, css_color *color)
 	return get_fill(style, color);
 }
 
+uint8_t css_computed_pointer_events(const css_computed_style *style)
+{
+	return get_pointer_events(style);
+}
+
 uint8_t css_computed_stroke(const css_computed_style *style, css_color *color)
 {
 	return get_stroke(style, color);

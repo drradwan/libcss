@@ -163,6 +163,7 @@ enum css_properties_e {
 	CSS_PROP_STROKE			= 0x092,
 	CSS_PROP_TRANSFORM		= 0x093,
 	CSS_PROP_TRANSFORM_ORIGIN	= 0x094,
+	CSS_PROP_POINTER_EVENTS		= 0x095,
 
 	CSS_N_PROPERTIES
 };
@@ -651,6 +652,13 @@ enum css_justify_items_e {
 	CSS_JUSTIFY_ITEMS_FLEX_END		= CSS_ALIGN_ITEMS_FLEX_END,
 	CSS_JUSTIFY_ITEMS_CENTER		= CSS_ALIGN_ITEMS_CENTER,
 	CSS_JUSTIFY_ITEMS_BASELINE		= CSS_ALIGN_ITEMS_BASELINE
+};
+
+/** The values for SVG alone are not supported */
+enum css_pointer_events_e {
+	CSS_POINTER_EVENTS_INHERIT		= 0x0,
+	CSS_POINTER_EVENTS_AUTO			= 0x1,
+	CSS_POINTER_EVENTS_NONE			= 0x2
 };
 
 /** Of fill and stroke; paint servers are not supported */

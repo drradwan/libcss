@@ -106,6 +106,7 @@ PROPERTY_FUNCS(transform);
 PROPERTY_FUNCS(transform_origin);
 PROPERTY_FUNCS(fill);
 PROPERTY_FUNCS(stroke);
+PROPERTY_FUNCS(pointer_events);
 PROPERTY_FUNCS(left);
 PROPERTY_FUNCS(letter_spacing);
 PROPERTY_FUNCS(line_height);

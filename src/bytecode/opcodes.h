@@ -527,6 +527,11 @@ enum op_justify_items {
 	JUSTIFY_ITEMS_BASELINE		= ALIGN_ITEMS_BASELINE
 };
 
+enum op_pointer_events {
+	POINTER_EVENTS_AUTO		= 0x0000,
+	POINTER_EVENTS_NONE		= 0x0001
+};
+
 /* fill and stroke */
 enum op_paint {
 	PAINT_TRANSPARENT		= COLOR_TRANSPARENT,

@@ -614,5 +614,9 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_STROKE] = {
 		PROPERTY_FUNCS(stroke),
 		1,
+	},
+	[CSS_PROP_POINTER_EVENTS] = {
+		PROPERTY_FUNCS(pointer_events),
+		1,
 	}
 };

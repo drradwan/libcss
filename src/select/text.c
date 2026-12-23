@@ -1101,6 +1101,7 @@ static const struct property {
 	O(QUOTES, "quotes", quotes),
 	L(RIGHT, "right", right, "#|auto"),
 	L(ROW_GAP, "row-gap", row_gap, "#|normal"),
+	K(POINTER_EVENTS, "pointer-events", pointer_events, "auto|none"),
 	O(STROKE, "stroke", stroke),
 	F(STROKE_OPACITY, "stroke-opacity", stroke_opacity, "#"),
 	K(TABLE_LAYOUT, "table-layout", table_layout, "auto|fixed"),

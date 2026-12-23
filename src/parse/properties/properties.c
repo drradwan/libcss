@@ -217,6 +217,7 @@ const css_prop_handler property_handlers[LAST_PROP + 1 - FIRST_PROP] =
 	css__parse_padding_inline_start,
 	css__parse_transform,
 	css__parse_transform_origin,
+	css__parse_pointer_events,
 };
 
 /** Mapping from property bytecode index to bytecode unit class mask. */
@@ -363,6 +364,7 @@ const uint32_t property_unit_mask[CSS_N_PROPERTIES] = {
 	[CSS_PROP_TRANSFORM_ORIGIN] = UNIT_MASK_TRANSFORM_ORIGIN,
 	[CSS_PROP_FILL] = UNIT_MASK_FILL,
 	[CSS_PROP_STROKE] = UNIT_MASK_STROKE,
+	[CSS_PROP_POINTER_EVENTS] = UNIT_MASK_POINTER_EVENTS,
 	[CSS_PROP_CONTAINER_TYPE] = UNIT_MASK_CONTAINER_TYPE,
 	[CSS_PROP_CONTAINER_NAME] = UNIT_MASK_CONTAINER_NAME,
 	[CSS_PROP_JUSTIFY_CONTENT]       = UNIT_MASK_JUSTIFY_CONTENT,
