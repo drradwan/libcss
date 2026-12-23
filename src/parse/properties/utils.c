@@ -2169,6 +2169,18 @@ css_error css__parse_calc_words(css_language *c,
 			result, (const uint8_t *) &finish, sizeof(finish)));
 }
 
+/* Documented in utils.h */
+css_error css__parse_calc_whole(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int32_t *ctx,
+		parserutils_buffer *result)
+{
+	css_error error = css__parse_calc_function(c, property, vector, ctx,
+			result);
+
+	return error != CSS_OK ? error : add_calc_op(result, CALC_FINISH);
+}
+
 /** What a property whose value is a length or calc() has for a length */
 #define VALUE_IS_SET 0x0080
 

@@ -9,6 +9,7 @@
 
 #include "select/arena.h"
 #include "select/calc.h"
+#include "select/grid.h"
 #include "select/computed.h"
 #include "select/dispatch.h"
 #include "select/propget.h"
@@ -214,6 +215,10 @@ css_error css_computed_style_destroy(css_computed_style *style)
 	lwc_string_unref(style->i.container_name);
 	lwc_string_unref(style->i.transform);
 	lwc_string_unref(style->i.transform_origin);
+	lwc_string_unref(style->i.border_top_left_radius);
+	lwc_string_unref(style->i.border_top_right_radius);
+	lwc_string_unref(style->i.border_bottom_right_radius);
+	lwc_string_unref(style->i.border_bottom_left_radius);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1471,6 +1476,46 @@ uint8_t css_computed_grid_auto_rows(const css_computed_style *style,
 uint8_t css_computed_fill(const css_computed_style *style, css_color *color)
 {
 	return get_fill(style, color);
+}
+
+bool css_computed_border_radius(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, int width, int height,
+		float radius[4][2])
+{
+	lwc_string *corner[4] = { NULL, NULL, NULL, NULL };
+	const uint8_t type[4] = {
+		get_border_top_left_radius(style, &corner[0]),
+		get_border_top_right_radius(style, &corner[1]),
+		get_border_bottom_right_radius(style, &corner[2]),
+		get_border_bottom_left_radius(style, &corner[3]) };
+	bool any = false;
+	int i, axis;
+
+	for (i = 0; i < 4; i++) {
+		size_t at = 0;
+
+		radius[i][0] = radius[i][1] = 0;
+		if (type[i] != CSS_GRID_SET || corner[i] == NULL)
+			continue;
+		for (axis = 0; axis < 2; axis++) {
+			css_grid_size size;
+			css_fixed px = 0;
+
+			at = css__grid_read_size((const uint32_t *)
+					(const void *) lwc_string_data(
+					corner[i]), at, &size);
+			if (css_grid_size_px(style, unit_ctx, axis == 0 ?
+					width : height, &size, &px) == CSS_OK &&
+					px > 0)
+				radius[i][axis] = FIXTOFLT(px);
+		}
+		/* one that is none in one direction is none */
+		if (radius[i][0] <= 0 || radius[i][1] <= 0)
+			radius[i][0] = radius[i][1] = 0;
+		else
+			any = true;
+	}
+	return any;
 }
 
 uint8_t css_computed_pointer_events(const css_computed_style *style)

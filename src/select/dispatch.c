@@ -618,5 +618,21 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_POINTER_EVENTS] = {
 		PROPERTY_FUNCS(pointer_events),
 		1,
+	},
+	[CSS_PROP_BORDER_TOP_LEFT_RADIUS] = {
+		PROPERTY_FUNCS(border_top_left_radius),
+		0,
+	},
+	[CSS_PROP_BORDER_TOP_RIGHT_RADIUS] = {
+		PROPERTY_FUNCS(border_top_right_radius),
+		0,
+	},
+	[CSS_PROP_BORDER_BOTTOM_RIGHT_RADIUS] = {
+		PROPERTY_FUNCS(border_bottom_right_radius),
+		0,
+	},
+	[CSS_PROP_BORDER_BOTTOM_LEFT_RADIUS] = {
+		PROPERTY_FUNCS(border_bottom_left_radius),
+		0,
 	}
 };

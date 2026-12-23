@@ -656,6 +656,19 @@ uint8_t css_computed_fill(
  */
 bool css_is_gradient(const lwc_string *image);
 
+/**
+ * The radii of the corners of a box, those across and those down, as said:
+ * scaled down if they are more than its sides (CSS Backgrounds 3, 4.5)
+ *
+ * \param width, height  Of its border box, in device px
+ * \param radius         Updated: top left, top right, bottom right, bottom
+ *                       left; across and down, in device px
+ * \return whether there are any
+ */
+bool css_computed_border_radius(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, int width, int height,
+		float radius[4][2]);
+
 uint8_t css_computed_pointer_events(
 		const css_computed_style *style);
 

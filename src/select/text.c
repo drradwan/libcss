@@ -898,6 +898,44 @@ static void write_transform_origin(textbuf *b, const css_computed_style *style,
 		css__text_str(b, "50% 50%");
 }
 
+static void write_radius(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, uint8_t type, lwc_string *value)
+{
+	css_grid_size size[2];
+	const uint32_t *words;
+	size_t first;
+
+	if (type != CSS_GRID_SET) {
+		if (type == CSS_GRID_INITIAL)
+			css__text_str(b, "0px");
+		return;
+	}
+	words = (const uint32_t *) (const void *) lwc_string_data(value);
+	first = css__grid_read_size(words, 0, &size[0]);
+	css__grid_size_text(b, style, &size[0], unit_ctx);
+	if (first * 2 * sizeof(*words) == lwc_string_length(value) &&
+			memcmp(words, words + first,
+			first * sizeof(*words)) == 0)
+		return;
+	css__grid_read_size(words, first, &size[1]);
+	css__text_str(b, " ");
+	css__grid_size_text(b, style, &size[1], unit_ctx);
+}
+
+#define RADIUS(name) \
+	static void write_##name(textbuf *b, const css_computed_style *style, \
+			const css_unit_ctx *unit_ctx) \
+	{ \
+		lwc_string *value = NULL; \
+		uint8_t type = get_##name(style, &value); \
+	\
+		write_radius(b, style, unit_ctx, type, value); \
+	}
+RADIUS(border_top_left_radius)
+RADIUS(border_top_right_radius)
+RADIUS(border_bottom_right_radius)
+RADIUS(border_bottom_left_radius)
+
 /** fill and stroke */
 static void write_paint(textbuf *b, const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, uint8_t type, css_color color)
@@ -1124,6 +1162,10 @@ static const struct property {
 	O(QUOTES, "quotes", quotes),
 	L(RIGHT, "right", right, "#|auto"),
 	L(ROW_GAP, "row-gap", row_gap, "#|normal"),
+	O(BORDER_TOP_LEFT_RADIUS, "border-top-left-radius", border_top_left_radius),
+	O(BORDER_TOP_RIGHT_RADIUS, "border-top-right-radius", border_top_right_radius),
+	O(BORDER_BOTTOM_RIGHT_RADIUS, "border-bottom-right-radius", border_bottom_right_radius),
+	O(BORDER_BOTTOM_LEFT_RADIUS, "border-bottom-left-radius", border_bottom_left_radius),
 	K(POINTER_EVENTS, "pointer-events", pointer_events, "auto|none"),
 	O(STROKE, "stroke", stroke),
 	F(STROKE_OPACITY, "stroke-opacity", stroke_opacity, "#"),
@@ -1271,6 +1313,7 @@ char *css_computed_value_text(const css_computed_style *style,
 
 enum join {
 	SIDES,		/**< top right bottom left, as few as say it */
+	CORNERS,	/**< likewise, those across, and if others those down */
 	ALL_SAME,	/**< one for each side of a border, if they are alike */
 	LIST,		/**< one after the other */
 	ONE_OR_TWO,	/**< the second only if it differs */
@@ -1322,6 +1365,9 @@ static const struct shorthand {
 	{ "border-color", SIDES, 4, {
 		CSS_PROP_BORDER_TOP_COLOR, CSS_PROP_BORDER_RIGHT_COLOR,
 		CSS_PROP_BORDER_BOTTOM_COLOR, CSS_PROP_BORDER_LEFT_COLOR } },
+	{ "border-radius", CORNERS, 4, {
+		CSS_PROP_BORDER_TOP_LEFT_RADIUS, CSS_PROP_BORDER_TOP_RIGHT_RADIUS,
+		CSS_PROP_BORDER_BOTTOM_RIGHT_RADIUS, CSS_PROP_BORDER_BOTTOM_LEFT_RADIUS } },
 	{ "border-top", LIST, 3, { CSS_PROP_BORDER_TOP_WIDTH,
 		CSS_PROP_BORDER_TOP_STYLE, CSS_PROP_BORDER_TOP_COLOR } },
 	{ "border-right", LIST, 3, { CSS_PROP_BORDER_RIGHT_WIDTH,
@@ -1417,6 +1463,52 @@ uint32_t css_property_longhands(uint32_t property, const uint8_t **longhands)
 	return shorthands[property].n;
 }
 
+/** One of the two radii of a corner, which has the first for both if it says
+ * only that */
+static void corner_radius(const char *value, bool down, const char **start,
+		size_t *len)
+{
+	const char *s = value;
+	int depth = 0;
+
+	for (; *s != '\0' && (depth > 0 || *s != ' '); s++)
+		depth += (*s == '(') - (*s == ')');
+	*start = value;
+	*len = s - value;
+	if (down && *s == ' ') {
+		*start = s + 1;
+		*len = strlen(s + 1);
+	}
+}
+
+static bool same_radius(const char *a, const char *b, bool down)
+{
+	size_t len, other;
+
+	corner_radius(a, down, &a, &len);
+	corner_radius(b, down, &b, &other);
+	return len == other && memcmp(a, b, len) == 0;
+}
+
+/** Those of the four corners in one direction, as few as say it */
+static void write_radii(textbuf *b, const char * const *values, bool down)
+{
+	const unsigned int n = !same_radius(values[3], values[1], down) ? 4 :
+			!same_radius(values[2], values[0], down) ? 3 :
+			!same_radius(values[1], values[0], down) ? 2 : 1;
+	unsigned int i;
+
+	for (i = 0; i < n; i++) {
+		const char *start;
+		size_t len;
+
+		if (i > 0)
+			css__text_str(b, " ");
+		corner_radius(values[i], down, &start, &len);
+		css__text_add(b, start, len);
+	}
+}
+
 static bool is_wide_keyword(const char *value)
 {
 	return strcmp(value, "inherit") == 0 ||
@@ -1457,6 +1549,21 @@ char *css_shorthand_text(uint32_t property, const char * const *values)
 			if (i > 0)
 				css__text_str(&b, " ");
 			css__text_str(&b, values[i]);
+		}
+		break;
+	case CORNERS:
+		write_radii(&b, values, false);
+		for (i = 0; i < 4; i++) {
+			const char *across, *down;
+			size_t len, other;
+
+			corner_radius(values[i], false, &across, &len);
+			corner_radius(values[i], true, &down, &other);
+			if (across == down)
+				continue;
+			css__text_str(&b, " / ");
+			write_radii(&b, values, true);
+			break;
 		}
 		break;
 	case ALL_SAME:

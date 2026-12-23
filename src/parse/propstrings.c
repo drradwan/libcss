@@ -293,6 +293,11 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("transform"),
 	SMAP("transform-origin"),
 	SMAP("pointer-events"),
+	SMAP("border-top-left-radius"),
+	SMAP("border-top-right-radius"),
+	SMAP("border-bottom-right-radius"),
+	SMAP("border-bottom-left-radius"),
+	SMAP("border-radius"),
 
 	SMAP("inherit"),
 	SMAP("unset"),

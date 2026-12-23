@@ -253,6 +253,12 @@ css_error css__parse_calc(css_language *c,
 		css_code_t OPV,
 		uint32_t unit);
 
+/** As css__parse_calc_words(), but with the name: also min() and the like */
+css_error css__parse_calc_whole(css_language *c,
+		enum css_properties_e property,
+		const parserutils_vector *vector, int32_t *ctx,
+		parserutils_buffer *result);
+
 /** Whether a token begins calc(), min(), max() or clamp() */
 bool css__is_calc(const css_token *token);
 
