@@ -219,6 +219,7 @@ css_error css_computed_style_destroy(css_computed_style *style)
 	lwc_string_unref(style->i.border_top_right_radius);
 	lwc_string_unref(style->i.border_bottom_right_radius);
 	lwc_string_unref(style->i.border_bottom_left_radius);
+	lwc_string_unref(style->i.mask_image);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1516,6 +1517,31 @@ bool css_computed_border_radius(const css_computed_style *style,
 			any = true;
 	}
 	return any;
+}
+
+uint8_t css_computed_mask_image(const css_computed_style *style,
+		lwc_string **url)
+{
+	return get_mask_image(style, url);
+}
+
+uint8_t css_computed_mask_position(const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit)
+{
+	return get_mask_position(style, hlength, hunit, vlength, vunit);
+}
+
+uint8_t css_computed_mask_repeat(const css_computed_style *style)
+{
+	return get_mask_repeat(style);
+}
+
+uint8_t css_computed_mask_size(const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit)
+{
+	return get_mask_size(style, hlength, hunit, vlength, vunit);
 }
 
 uint8_t css_computed_pointer_events(const css_computed_style *style)

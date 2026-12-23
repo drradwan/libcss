@@ -655,6 +655,17 @@ uint8_t css_computed_fill(
  */
 bool css_is_gradient(const lwc_string *image);
 
+/** Those of a mask are as those of a background, with the same enums */
+uint8_t css_computed_mask_image(const css_computed_style *style,
+		lwc_string **url);
+uint8_t css_computed_mask_position(const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit);
+uint8_t css_computed_mask_repeat(const css_computed_style *style);
+uint8_t css_computed_mask_size(const css_computed_style *style,
+		css_fixed *hlength, css_unit *hunit,
+		css_fixed *vlength, css_unit *vunit);
+
 /**
  * The radii of the corners of a box, those across and those down, as said:
  * scaled down if they are more than its sides (CSS Backgrounds 3, 4.5)

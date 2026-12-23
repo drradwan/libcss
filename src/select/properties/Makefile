@@ -71,6 +71,10 @@ justify_self.c \
 container_type.c \
 paint.c \
 pointer_events.c \
+mask_image.c \
+mask_position.c \
+mask_repeat.c \
+mask_size.c \
 grid.c \
 left.c \
 letter_spacing.c \

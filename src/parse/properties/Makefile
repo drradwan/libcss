@@ -62,6 +62,7 @@ DIR_SOURCES :=				\
 	list_style_type.c		\
 	logical.c			\
 	margin.c			\
+	mask.c				\
 	opacity.c			\
 	outline.c			\
 	overflow.c			\

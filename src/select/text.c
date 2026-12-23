@@ -492,6 +492,52 @@ static void write_background_size(textbuf *b, const css_computed_style *style,
 	}
 }
 
+static void write_mask_position(textbuf *b,
+		const css_computed_style *style, const css_unit_ctx *unit_ctx)
+{
+	css_fixed h = 0, v = 0;
+	css_unit hunit = CSS_UNIT_PX, vunit = CSS_UNIT_PX;
+
+	if (get_mask_position(style, &h, &hunit, &v, &vunit) !=
+			CSS_BACKGROUND_POSITION_INHERIT)
+		write_pair(b, style, unit_ctx, h, hunit, v, vunit);
+}
+
+static void write_mask_size(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx)
+{
+	css_fixed h = 0, v = 0;
+	css_unit hunit = CSS_UNIT_PX, vunit = CSS_UNIT_PX;
+	uint8_t type = get_mask_size(style, &h, &hunit, &v, &vunit);
+
+	if (type == CSS_BACKGROUND_SIZE_SET) {
+		/* below 0 is auto, which the second one is if it is not there */
+		if (h < 0)
+			css__text_str(b, "auto");
+		else
+			write_fixed_length(b, style, h, hunit, unit_ctx);
+		if (v >= 0) {
+			css__text_str(b, " ");
+			write_fixed_length(b, style, v, vunit, unit_ctx);
+		}
+	} else if (type != CSS_BACKGROUND_SIZE_INHERIT) {
+		write_keyword(b, "||cover|contain|auto", type);
+	}
+}
+
+static void write_mask_image(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx)
+{
+	lwc_string *url = NULL;
+	uint8_t set = get_mask_image(style, &url);
+
+	UNUSED(unit_ctx);
+	if (set == CSS_BACKGROUND_IMAGE_IMAGE && css_is_gradient(url))
+		css__text_add(b, lwc_string_data(url), lwc_string_length(url));
+	else
+		write_image(b, set, url);
+}
+
 static void write_border_spacing(textbuf *b, const css_computed_style *style,
 		const css_unit_ctx *unit_ctx)
 {
@@ -1167,6 +1213,11 @@ static const struct property {
 	O(BORDER_TOP_RIGHT_RADIUS, "border-top-right-radius", border_top_right_radius),
 	O(BORDER_BOTTOM_RIGHT_RADIUS, "border-bottom-right-radius", border_bottom_right_radius),
 	O(BORDER_BOTTOM_LEFT_RADIUS, "border-bottom-left-radius", border_bottom_left_radius),
+	O(MASK_IMAGE, "mask-image", mask_image),
+	O(MASK_POSITION, "mask-position", mask_position),
+	K(MASK_REPEAT, "mask-repeat", mask_repeat,
+		"repeat-x|repeat-y|repeat|no-repeat"),
+	O(MASK_SIZE, "mask-size", mask_size),
 	K(POINTER_EVENTS, "pointer-events", pointer_events, "auto|none"),
 	O(STROKE, "stroke", stroke),
 	F(STROKE_OPACITY, "stroke-opacity", stroke_opacity, "#"),
@@ -1321,7 +1372,8 @@ enum join {
 	SLASH, NAME_TYPE,		/**< with slashes between them */
 	TEMPLATE,	/**< rows / columns, if the rest is as it was at first */
 	FONT,
-	BACKGROUND
+	BACKGROUND,
+	MASK_OF_ALL	/**< likewise, with less */
 };
 
 /* Those with more longhands first, so that they are tried first */
@@ -1342,6 +1394,9 @@ static const struct shorthand {
 		CSS_PROP_BACKGROUND_COLOR, CSS_PROP_BACKGROUND_IMAGE,
 		CSS_PROP_BACKGROUND_REPEAT, CSS_PROP_BACKGROUND_ATTACHMENT,
 		CSS_PROP_BACKGROUND_POSITION, CSS_PROP_BACKGROUND_SIZE } },
+	{ "mask", MASK_OF_ALL, 4, {
+		CSS_PROP_MASK_IMAGE, CSS_PROP_MASK_REPEAT,
+		CSS_PROP_MASK_POSITION, CSS_PROP_MASK_SIZE } },
 	{ "font", FONT, 6, {
 		CSS_PROP_FONT_STYLE, CSS_PROP_FONT_VARIANT,
 		CSS_PROP_FONT_WEIGHT, CSS_PROP_FONT_SIZE,
@@ -1433,8 +1488,14 @@ const char *css_property_name(uint32_t property)
 /* Exported function documented in libcss/om.h */
 css_error css_property_find(const char *name, size_t len, uint32_t *property)
 {
+	static const char old[] = "-webkit-mask";
 	uint32_t i;
 
+	if (len >= sizeof(old) - 1 && strncasecmp(name, old, sizeof(old) - 1) ==
+			0) {
+		name += 8;
+		len -= 8;
+	}
 	for (i = 0; i < css_property_count(); i++) {
 		const char *other = css_property_name(i);
 
@@ -1638,15 +1699,17 @@ char *css_shorthand_text(uint32_t property, const char * const *values)
 		css__text_str(&b, " ");
 		css__text_str(&b, values[5]);
 		break;
+	case MASK_OF_ALL:
 	case BACKGROUND:
-		for (i = 0; i < 5; i++) {
+		n = s->n - 1;
+		for (i = 0; i < n; i++) {
 			if (i > 0)
 				css__text_str(&b, " ");
 			css__text_str(&b, values[i]);
 		}
-		if (strcmp(values[5], "auto") != 0) {
+		if (strcmp(values[n], "auto") != 0) {
 			css__text_str(&b, " / ");
-			css__text_str(&b, values[5]);
+			css__text_str(&b, values[n]);
 		}
 		break;
 	}

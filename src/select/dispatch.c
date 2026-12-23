@@ -634,5 +634,21 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_BORDER_BOTTOM_LEFT_RADIUS] = {
 		PROPERTY_FUNCS(border_bottom_left_radius),
 		0,
+	},
+	[CSS_PROP_MASK_IMAGE] = {
+		PROPERTY_FUNCS(mask_image),
+		0,
+	},
+	[CSS_PROP_MASK_POSITION] = {
+		PROPERTY_FUNCS(mask_position),
+		0,
+	},
+	[CSS_PROP_MASK_REPEAT] = {
+		PROPERTY_FUNCS(mask_repeat),
+		0,
+	},
+	[CSS_PROP_MASK_SIZE] = {
+		PROPERTY_FUNCS(mask_size),
+		0,
 	}
 };

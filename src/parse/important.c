@@ -115,6 +115,7 @@ void css__make_style_important(css_style *style)
 				break;
 
 			case CSS_PROP_BACKGROUND_IMAGE:
+			case CSS_PROP_MASK_IMAGE:
 			case CSS_PROP_CUE_AFTER:
 			case CSS_PROP_CUE_BEFORE:
 			case CSS_PROP_LIST_STYLE_IMAGE:
@@ -149,7 +150,14 @@ void css__make_style_important(css_style *style)
 					offset++; /* string table entry */
 				break;
 
+			case CSS_PROP_BACKGROUND_SIZE:
+			case CSS_PROP_MASK_SIZE:
+				if (value == BACKGROUND_SIZE_SET)
+					offset += 4; /* two length + units */
+				break;
+
 			case CSS_PROP_BACKGROUND_POSITION:
+			case CSS_PROP_MASK_POSITION:
 				if ((value & 0xf0) == BACKGROUND_POSITION_HORZ_SET)
 					offset += 2; /* length + units */
 
