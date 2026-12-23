@@ -42,6 +42,7 @@ DIR_SOURCES :=				\
 	border_spacing.c		\
 	border_style.c			\
 	border_width.c			\
+	box_shadow.c			\
 	clip.c				\
 	columns.c			\
 	column_rule.c			\

@@ -111,6 +111,7 @@ PROPERTY_FUNCS(mask_image);
 PROPERTY_FUNCS(mask_position);
 PROPERTY_FUNCS(mask_repeat);
 PROPERTY_FUNCS(mask_size);
+PROPERTY_FUNCS(box_shadow);
 PROPERTY_FUNCS(border_top_left_radius);
 PROPERTY_FUNCS(border_top_right_radius);
 PROPERTY_FUNCS(border_bottom_right_radius);

@@ -650,5 +650,9 @@ struct prop_table prop_dispatch[CSS_N_PROPERTIES] = {
 	[CSS_PROP_MASK_SIZE] = {
 		PROPERTY_FUNCS(mask_size),
 		0,
+	},
+	[CSS_PROP_BOX_SHADOW] = {
+		PROPERTY_FUNCS(box_shadow),
+		0,
 	}
 };

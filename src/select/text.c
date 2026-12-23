@@ -945,6 +945,45 @@ static void write_transform_origin(textbuf *b, const css_computed_style *style,
 		css__text_str(b, "50% 50%");
 }
 
+static void write_box_shadow(textbuf *b, const css_computed_style *style,
+		const css_unit_ctx *unit_ctx)
+{
+	lwc_string *value = NULL;
+	uint8_t type = get_box_shadow(style, &value);
+	const uint32_t *words;
+	size_t at = 0, n;
+	int i;
+
+	if (type != CSS_GRID_SET) {
+		if (type == CSS_GRID_INITIAL)
+			css__text_str(b, "none");
+		return;
+	}
+	words = (const uint32_t *) (const void *) lwc_string_data(value);
+	n = lwc_string_length(value) / sizeof(*words);
+	while (at < n) {
+		const uint32_t flags = words[at++];
+		css_color color = words[at++];
+
+		if (b->len > 0)
+			css__text_str(b, ", ");
+		if ((flags & BOX_SHADOW_OF_TEXT) != 0 && (unit_ctx == NULL ||
+				get_color(style, &color) == CSS_COLOR_INHERIT))
+			css__text_str(b, "currentcolor");
+		else
+			write_color(b, color);
+		for (i = 0; i < 4; i++) {
+			css_grid_size size;
+
+			at = css__grid_read_size(words, at, &size);
+			css__text_str(b, " ");
+			css__grid_size_text(b, style, &size, unit_ctx);
+		}
+		if ((flags & BOX_SHADOW_INSET) != 0)
+			css__text_str(b, " inset");
+	}
+}
+
 static void write_radius(textbuf *b, const css_computed_style *style,
 		const css_unit_ctx *unit_ctx, uint8_t type, lwc_string *value)
 {
@@ -1218,6 +1257,7 @@ static const struct property {
 	K(MASK_REPEAT, "mask-repeat", mask_repeat,
 		"repeat-x|repeat-y|repeat|no-repeat"),
 	O(MASK_SIZE, "mask-size", mask_size),
+	O(BOX_SHADOW, "box-shadow", box_shadow),
 	K(POINTER_EVENTS, "pointer-events", pointer_events, "auto|none"),
 	O(STROKE, "stroke", stroke),
 	F(STROKE_OPACITY, "stroke-opacity", stroke_opacity, "#"),

@@ -61,4 +61,9 @@ void css__grid_size_text(textbuf *b, const css_computed_style *style,
 void css__calc_text(textbuf *b, const css_computed_style *style,
 		const css_code_t *code, const css_unit_ctx *unit_ctx);
 
+/* A shadow of a box is kept as these flags, a colour, and four sizes: right,
+ * down, blur and spread */
+#define BOX_SHADOW_INSET 1u
+#define BOX_SHADOW_OF_TEXT 2u	/**< it has the colour of the text */
+
 #endif

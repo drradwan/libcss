@@ -31,10 +31,10 @@ static inline uint8_t get_clip(
 		rect->top_auto = (bits & 0x20);
 
 		rect->top = style->i.clip_a;
-		rect->tunit = bits & 0x3e00000 >> 21;
+		rect->tunit = (bits & 0x3e00000) >> 21;
 
 		rect->right = style->i.clip_b;
-		rect->runit = bits & 0x1f0000 >> 16;
+		rect->runit = (bits & 0x1f0000) >> 16;
 
 		rect->bottom = style->i.clip_c;
 		rect->bunit = (bits & 0xf800) >> 11;

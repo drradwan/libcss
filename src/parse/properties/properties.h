@@ -340,6 +340,9 @@ css_error css__parse_mask_size(css_language *c,
 css_error css__parse_mask(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
+css_error css__parse_box_shadow(css_language *c,
+		const parserutils_vector *vector, int32_t *ctx,
+		css_style *result);
 css_error css__parse_pointer_events(css_language *c,
 		const parserutils_vector *vector, int32_t *ctx,
 		css_style *result);
@@ -800,6 +803,7 @@ extern const uint32_t property_unit_mask[CSS_N_PROPERTIES];
 #define UNIT_MASK_FILL (0)
 #define UNIT_MASK_STROKE (0)
 #define UNIT_MASK_POINTER_EVENTS (0)
+#define UNIT_MASK_BOX_SHADOW (UNIT_LENGTH)
 #define UNIT_MASK_BORDER_RADIUS (UNIT_LENGTH | UNIT_PCT)
 #define UNIT_MASK_CONTAINER_TYPE (0)
 #define UNIT_MASK_CONTAINER_NAME (0)

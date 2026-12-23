@@ -99,6 +99,7 @@ STRING_PROPERTY(border_top_left_radius)
 STRING_PROPERTY(border_top_right_radius)
 STRING_PROPERTY(border_bottom_right_radius)
 STRING_PROPERTY(border_bottom_left_radius)
+STRING_PROPERTY(box_shadow)
 
 css_error css__cascade_grid_auto_flow(uint32_t opv, css_style *style,
 		css_select_state *state)

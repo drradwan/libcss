@@ -665,6 +665,29 @@ uint8_t css_computed_mask_repeat(const css_computed_style *style);
 uint8_t css_computed_mask_size(const css_computed_style *style,
 		css_fixed *hlength, css_unit *hunit,
 		css_fixed *vlength, css_unit *vunit);
+/** One of the shadows of a box (CSS Backgrounds 3, 6.1), in device px */
+typedef struct css_box_shadow {
+	bool inset;
+	css_color color;
+	float x, y;
+	float blur;		/**< not below 0 */
+	float spread;
+} css_box_shadow;
+
+/** \param shadows  Updated with them, for css_box_shadow_next()
+ * \return whether there are any */
+bool css_computed_box_shadow(const css_computed_style *style,
+		lwc_string **shadows);
+
+/**
+ * The next shadow of a list, whose first one is on top
+ *
+ * \param pos  Where to go on, 0 at first; updated
+ * \return false if there are no more
+ */
+bool css_box_shadow_next(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, lwc_string *shadows,
+		size_t *pos, css_box_shadow *shadow);
 
 /**
  * The radii of the corners of a box, those across and those down, as said:

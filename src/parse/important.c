@@ -146,6 +146,7 @@ void css__make_style_important(css_style *style)
 			case CSS_PROP_BORDER_TOP_RIGHT_RADIUS:
 			case CSS_PROP_BORDER_BOTTOM_RIGHT_RADIUS:
 			case CSS_PROP_BORDER_BOTTOM_LEFT_RADIUS:
+			case CSS_PROP_BOX_SHADOW:
 				if (value == GRID_SET)
 					offset++; /* string table entry */
 				break;

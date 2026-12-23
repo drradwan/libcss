@@ -115,6 +115,7 @@ style = {
         'CSS_BACKGROUND_POSITION_SET'),
     ('mask_size', 3, (('length',), ('length',)),
         'CSS_BACKGROUND_SIZE_SET'),
+    ('box_shadow', 2, 'string'),
     ('margin_top', 2, 'length', 'CSS_MARGIN_SET'),
     ('margin_right', 2, 'length', 'CSS_MARGIN_SET'),
     ('margin_bottom', 2, 'length', 'CSS_MARGIN_SET'),

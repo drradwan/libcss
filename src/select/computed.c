@@ -220,6 +220,7 @@ css_error css_computed_style_destroy(css_computed_style *style)
 	lwc_string_unref(style->i.border_bottom_right_radius);
 	lwc_string_unref(style->i.border_bottom_left_radius);
 	lwc_string_unref(style->i.mask_image);
+	lwc_string_unref(style->i.box_shadow);
 
 	if (style->calc != NULL)
 		css_calculator_unref(style->calc);
@@ -1477,6 +1478,47 @@ uint8_t css_computed_grid_auto_rows(const css_computed_style *style,
 uint8_t css_computed_fill(const css_computed_style *style, css_color *color)
 {
 	return get_fill(style, color);
+}
+
+bool css_computed_box_shadow(const css_computed_style *style,
+		lwc_string **shadows)
+{
+	return get_box_shadow(style, shadows) == CSS_GRID_SET &&
+			*shadows != NULL;
+}
+
+bool css_box_shadow_next(const css_computed_style *style,
+		const css_unit_ctx *unit_ctx, lwc_string *shadows,
+		size_t *pos, css_box_shadow *shadow)
+{
+	const uint32_t *words = (const uint32_t *) (const void *)
+			lwc_string_data(shadows);
+	float *length[4] = { &shadow->x, &shadow->y, &shadow->blur,
+			&shadow->spread };
+	size_t at = *pos;
+	uint32_t flags;
+	int i;
+
+	if (at >= lwc_string_length(shadows) / sizeof(*words))
+		return false;
+	flags = words[at++];
+	shadow->inset = (flags & BOX_SHADOW_INSET) != 0;
+	shadow->color = words[at++];
+	if ((flags & BOX_SHADOW_OF_TEXT) != 0)
+		get_color(style, &shadow->color);
+	for (i = 0; i < 4; i++) {
+		css_grid_size size;
+		css_fixed px = 0;
+
+		at = css__grid_read_size(words, at, &size);
+		if (css_grid_size_px(style, unit_ctx, -1, &size, &px) != CSS_OK)
+			px = 0;
+		*length[i] = FIXTOFLT(px);
+	}
+	if (shadow->blur < 0)	/* of a calc() */
+		shadow->blur = 0;
+	*pos = at;
+	return true;
 }
 
 bool css_computed_border_radius(const css_computed_style *style,

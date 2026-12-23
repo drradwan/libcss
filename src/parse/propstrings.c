@@ -308,6 +308,7 @@ const stringmap_entry stringmap[LAST_KNOWN] = {
 	SMAP("-webkit-mask-repeat"),
 	SMAP("-webkit-mask-size"),
 	SMAP("-webkit-mask"),
+	SMAP("box-shadow"),
 
 	SMAP("inherit"),
 	SMAP("unset"),
